@@ -1,0 +1,31 @@
+{
+  "name": "@icon/admin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Icon Infosys admin panel (Vite + React SPA)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5174 --strictPort",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview --port 5174 --strictPort",
+    "lint": "eslint --max-warnings=0 .",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@icon/shared": "*",
+    "@icon/ui": "*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.3"
+  },
+  "devDependencies": {
+    "@icon/config": "*",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.0"
+  }
+}

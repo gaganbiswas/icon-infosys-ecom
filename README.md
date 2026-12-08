@@ -1,0 +1,72 @@
+# Icon Infosys
+
+E-commerce platform for a computer store: laptops, components, software and accessories.
+`CLAUDE.md` is the specification (stack, security rules, milestones); read it before changing anything.
+
+| App          | What                           | Local URL             |
+| ------------ | ------------------------------ | --------------------- |
+| `apps/web`   | Storefront (Next.js 16)        | http://localhost:3000 |
+| `apps/admin` | Admin panel (Vite + React SPA) | http://localhost:5174 |
+| `apps/api`   | REST API (Fastify 5, Prisma 7) | http://localhost:4000 |
+| Mailpit      | Catches all development email  | http://127.0.0.1:8025 |
+
+## Prerequisites
+
+- Node.js 24 (see `.nvmrc`) and npm 11+
+- Docker Desktop (or Docker Engine) with Compose
+
+## First run
+
+```bash
+npm ci                 # exact versions from package-lock.json
+cp .env.example .env   # development values; read the comments in the file
+npm run infra:up       # Postgres 16 (port 5433), Redis, Mailpit; waits until healthy
+npm run dev            # all apps
+```
+
+The dev Postgres listens on **5433** so it does not clash with a locally installed PostgreSQL.
+On first start it creates two roles (`infra/docker/postgres/init/01-roles.sh`): `icon_migrator`
+(owns the schema, runs migrations) and `icon_app` (data only, what the API uses).
+
+## Commands
+
+| Command                                   | What it does                                                    |
+| ----------------------------------------- | --------------------------------------------------------------- |
+| `npm run lint`                            | ESLint (zero warnings), light-theme check, Prettier check       |
+| `npm run typecheck`                       | TypeScript in every workspace                                   |
+| `npm test`                                | Unit + integration tests (integration needs `npm run infra:up`) |
+| `npm run build`                           | Production builds of the storefront and admin panel             |
+| `npm run format`                          | Prettier, write mode                                            |
+| `npm run infra:up` / `infra:down`         | Start / stop the local Docker stack                             |
+| `npm run infra:reset`                     | Stop it **and delete its data volumes**                         |
+| `npm run brand:extract -- brand/logo.png` | Regenerate colour tokens and `packages/ui/brand-preview.html`   |
+| `npm run brand:assets -- brand/logo.png`  | Regenerate favicons, app icons, OG image, email/invoice logos   |
+
+Before calling work done: `npm run lint && npm run typecheck && npm test`.
+
+## Layout
+
+```
+apps/api        Fastify API: src/config.ts (env validation), src/app.ts, src/modules/*, prisma/
+apps/web        Next.js storefront
+apps/admin      Admin SPA
+packages/config Shared TypeScript, ESLint and Prettier presets
+packages/shared Code shared by API and front-ends (brand name, later Zod schemas)
+packages/ui     Design tokens generated from the logo, and brand scripts
+infra/          Docker Compose (dev), Dockerfiles, Postgres init
+brand/logo.png  The original logo (never edited)
+```
+
+## Branding
+
+Colours come from the logo, never from hand-picked hex values. `packages/ui/src/tokens/brand.json`
+is the source of truth and `theme.css` the Tailwind theme; both are generated. Tailwind's default
+palette is removed, so only brand tokens exist (`bg-primary`, `text-neutral-600`, …). Light theme
+only: the build fails on dark-mode code.
+
+## Supply chain
+
+- Exact versions only, from the committed lockfile; CI uses `npm ci`.
+- `.npmrc` refuses any version published less than 7 days ago, and Dependabot waits 7 days too.
+- `@icon/*` names can never be fetched from a registry (dependency-confusion guard).
+- Docker images and GitHub Actions are pinned by digest / commit SHA.

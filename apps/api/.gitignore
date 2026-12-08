@@ -1,0 +1,2 @@
+# Output of `prisma generate` (run by typecheck, test and the Docker build).
+src/generated/

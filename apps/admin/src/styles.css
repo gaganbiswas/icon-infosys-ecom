@@ -1,0 +1,34 @@
+@import "tailwindcss";
+/* Brand tokens generated from the logo (CLAUDE.md §18). Replaces Tailwind's default palette. */
+@import "@icon/ui/tokens/theme.css";
+
+@layer base {
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-neutral-50);
+    color: var(--color-neutral-900);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary-300);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

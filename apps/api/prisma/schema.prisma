@@ -1,0 +1,17 @@
+// Milestone 1: datasource and client only. Tables arrive in Milestone 2 (CLAUDE.md §6, §12).
+// The connection URL lives in prisma.config.ts (Prisma 7); the app connects via @prisma/adapter-pg.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  // Emit .ts files that import each other with .ts extensions, so Node 24 runs them natively
+  // (type stripping) with no build step, exactly like the rest of the API.
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}

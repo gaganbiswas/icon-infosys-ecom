@@ -1,0 +1,34 @@
+{
+  "name": "@icon/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Icon Infosys REST API (Fastify)",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch src/server.ts",
+    "start": "node src/server.ts",
+    "lint": "eslint --max-warnings=0 .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "generate": "prisma generate"
+  },
+  "dependencies": {
+    "@fastify/cors": "11.4.3",
+    "@fastify/helmet": "13.2.0",
+    "@fastify/under-pressure": "9.2.2",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "close-with-grace": "2.5.0",
+    "fastify": "5.12.8",
+    "ioredis": "6.1.0",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@icon/config": "*",
+    "@types/node": "24.19.4",
+    "pino-pretty": "13.2.0",
+    "prisma": "7.10.1",
+    "vitest": "5.1.2"
+  }
+}

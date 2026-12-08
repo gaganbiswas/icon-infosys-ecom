@@ -1,0 +1,31 @@
+{
+  "name": "@icon/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Icon Infosys storefront (Next.js)",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "eslint --max-warnings=0 .",
+    "typecheck": "tsc -p tsconfig.json",
+    "generate": "next typegen"
+  },
+  "dependencies": {
+    "@icon/shared": "*",
+    "@icon/ui": "*",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@icon/config": "*",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "4.3.5"
+  }
+}

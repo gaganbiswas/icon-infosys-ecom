@@ -1,0 +1,17 @@
+# Only what the Dockerfiles copy explicitly matters; keep secrets and bulk out of the context.
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/coverage
+**/src/generated
+.git
+.env
+.env.*
+!.env.example
+*.log
+brand
+packages/ui/brand-preview.html
+# Tests never ship in images.
+**/*.test.ts
+**/test

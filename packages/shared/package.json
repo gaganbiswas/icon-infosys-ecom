@@ -1,0 +1,20 @@
+{
+  "name": "@icon/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zod schemas, DTO types, enums and helpers shared by the API and front-ends",
+  "type": "module",
+  "exports": {
+    "./brand": "./src/brand.ts"
+  },
+  "scripts": {
+    "lint": "eslint --max-warnings=0 .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@icon/config": "*",
+    "@types/node": "24.19.4",
+    "vitest": "5.1.2"
+  }
+}

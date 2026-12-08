@@ -1,0 +1,21 @@
+{
+  "name": "@icon/config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared TypeScript, ESLint and Prettier presets. Tooling is a peer dependency, installed once as root devDependencies, so it never reaches production installs.",
+  "type": "module",
+  "exports": {
+    "./tsconfig/base.json": "./tsconfig/base.json",
+    "./tsconfig/node.json": "./tsconfig/node.json",
+    "./eslint": "./eslint/base.js",
+    "./prettier": "./prettier/index.js"
+  },
+  "peerDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-security": "4.2.1",
+    "globals": "17.15.0",
+    "typescript-eslint": "8.74.0"
+  }
+}
