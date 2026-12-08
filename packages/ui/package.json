@@ -18,7 +18,7 @@
   "devDependencies": {
     "@icon/config": "*",
     "@types/culori": "4.0.1",
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.11",
     "@vibrant/color": "4.0.4",
     "@vibrant/core": "4.0.4",
     "@vibrant/generator-default": "4.0.4",
