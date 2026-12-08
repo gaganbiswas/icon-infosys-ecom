@@ -21,12 +21,21 @@ E-commerce platform for a computer store: laptops, components, software and acce
 npm ci                 # exact versions from package-lock.json
 cp .env.example .env   # development values; read the comments in the file
 npm run infra:up       # Postgres 16 (port 5433), Redis, Mailpit; waits until healthy
+npm run db:deploy      # apply the migrations
+npm run db:seed        # demo catalogue + first admin (prints a generated password once)
 npm run dev            # all apps
 ```
 
 The dev Postgres listens on **5433** so it does not clash with a locally installed PostgreSQL.
 On first start it creates two roles (`infra/docker/postgres/init/01-roles.sh`): `icon_migrator`
 (owns the schema, runs migrations) and `icon_app` (data only, what the API uses).
+Integration tests use a separate `icon_infosys_test` database, migrate it automatically and
+empty it between tests; they refuse any database whose name does not end in `_test`.
+
+Database rules that Prisma cannot express (CHECK constraints, partial unique indexes, append-only
+and refund-limit triggers, order-number sequences) are hand-written at the end of a migration's
+SQL. `test/schema.integration.test.ts` checks them, and also fails if a later migration drifts from
+`schema.prisma`, leaves a foreign key unindexed or forgets the `updated_at` trigger.
 
 ## Commands
 
@@ -39,6 +48,9 @@ On first start it creates two roles (`infra/docker/postgres/init/01-roles.sh`): 
 | `npm run format`                          | Prettier, write mode                                            |
 | `npm run infra:up` / `infra:down`         | Start / stop the local Docker stack                             |
 | `npm run infra:reset`                     | Stop it **and delete its data volumes**                         |
+| `npm run db:migrate`                      | After editing `schema.prisma`: create + apply a migration       |
+| `npm run db:deploy` / `db:status`         | Apply pending migrations / show migration state                 |
+| `npm run db:seed`                         | Dev demo data and the first admin; safe to re-run               |
 | `npm run brand:extract -- brand/logo.png` | Regenerate colour tokens and `packages/ui/brand-preview.html`   |
 | `npm run brand:assets -- brand/logo.png`  | Regenerate favicons, app icons, OG image, email/invoice logos   |
 

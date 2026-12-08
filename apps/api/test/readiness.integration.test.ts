@@ -1,9 +1,7 @@
 /**
- * Integration: the real Postgres and Redis from infra/compose.dev.yml (`npm run infra:up`).
- * Uses DATABASE_URL / REDIS_URL from the environment, or the repo's .env.
+ * Integration: the real Postgres and Redis from infra/compose.dev.yml (`npm run infra:up`),
+ * using the dedicated test database (see test/integration-env.ts).
  */
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { pino } from "pino";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.ts";
@@ -11,18 +9,10 @@ import { loadConfig } from "../src/config.ts";
 import { createCache, createDatabase } from "../src/plugins/clients.ts";
 import type { Cache, Database } from "../src/plugins/clients.ts";
 import { validEnv } from "./helpers.ts";
+import { integrationEnv } from "./integration-env.ts";
 
-const rootEnv = path.resolve(import.meta.dirname, "..", "..", "..", ".env");
-if (!process.env.DATABASE_URL && existsSync(rootEnv)) process.loadEnvFile(rootEnv);
-
-const { DATABASE_URL, REDIS_URL } = process.env;
-if (!DATABASE_URL || !REDIS_URL) {
-  throw new Error(
-    "Integration tests need DATABASE_URL and REDIS_URL. Run `cp .env.example .env` and `npm run infra:up`.",
-  );
-}
-
-const config = loadConfig(validEnv({ DATABASE_URL, REDIS_URL }));
+const env = integrationEnv();
+const config = loadConfig(validEnv({ DATABASE_URL: env.databaseUrl, REDIS_URL: env.redisUrl }));
 
 /** The offline queue is disabled (fail fast), so wait for the connection before sending commands. */
 async function connected(cache: Cache): Promise<Cache> {

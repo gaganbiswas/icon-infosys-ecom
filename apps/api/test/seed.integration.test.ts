@@ -1,0 +1,129 @@
+/** The development seed (prisma/seed.ts) against the test database, as the app role. */
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { seed, slugify } from "../prisma/seed.ts";
+import type { SeedOptions } from "../prisma/seed.ts";
+import { BRANDS, CMS_PAGES, PRODUCTS, SHIPPING_METHODS } from "../prisma/seed-data.ts";
+import { verifyPassword } from "../src/lib/password.ts";
+import { connectTestDatabases, resetDatabase } from "./db.ts";
+import type { TestDatabases } from "./db.ts";
+import { integrationEnv } from "./integration-env.ts";
+
+let dbs: TestDatabases;
+
+beforeAll(() => {
+  dbs = connectTestDatabases(integrationEnv());
+});
+
+afterAll(async () => {
+  await dbs.disconnect();
+});
+
+beforeEach(async () => {
+  await resetDatabase(dbs.migrator);
+});
+
+function options(overrides: Partial<SeedOptions> = {}): SeedOptions & { messages: string[] } {
+  const messages: string[] = [];
+  return {
+    adminEmail: "Admin@Example.com ",
+    adminPassword: "a long dev password",
+    log: (message) => messages.push(message),
+    messages,
+    ...overrides,
+  };
+}
+
+async function counts(db: TestDatabases["app"]) {
+  const [products, variants, categories, brands, movements, admins, pages, shipping] =
+    await Promise.all([
+      db.product.count(),
+      db.productVariant.count(),
+      db.category.count(),
+      db.brand.count(),
+      db.inventoryMovement.count(),
+      db.adminUser.count(),
+      db.cmsPage.count(),
+      db.shippingMethod.count(),
+    ]);
+  return { products, variants, categories, brands, movements, admins, pages, shipping };
+}
+
+describe("development seed", () => {
+  it("loads the demo catalogue, shipping, content and one admin", async () => {
+    await seed(dbs.app, options());
+    const totals = await counts(dbs.app);
+    expect(totals).toMatchObject({
+      products: PRODUCTS.length,
+      variants: PRODUCTS.reduce((sum, product) => sum + product.variants.length, 0),
+      brands: BRANDS.length,
+      admins: 1,
+      pages: CMS_PAGES.length,
+      shipping: SHIPPING_METHODS.length,
+    });
+    expect(totals.categories).toBeGreaterThan(20);
+  });
+
+  it("is idempotent: a second run adds nothing and keeps the admin password", async () => {
+    await seed(dbs.app, options());
+    const first = await counts(dbs.app);
+    const admin = await dbs.app.adminUser.findUniqueOrThrow({
+      where: { email: "admin@example.com" },
+    });
+
+    const second = options({ adminPassword: "a different password" });
+    await seed(dbs.app, second);
+    expect(await counts(dbs.app)).toEqual(first);
+    const again = await dbs.app.adminUser.findUniqueOrThrow({
+      where: { email: "admin@example.com" },
+    });
+    expect(again.passwordHash).toBe(admin.passwordHash);
+    expect(second.messages.join("\n")).toContain("already exists");
+  });
+
+  it("creates the admin as a normalised-email SUPER_ADMIN with an Argon2id hash and no MFA yet", async () => {
+    await seed(dbs.app, options());
+    const admin = await dbs.app.adminUser.findUniqueOrThrow({
+      where: { email: "admin@example.com" },
+    });
+    expect(admin.role).toBe("SUPER_ADMIN");
+    expect(admin.totpEnabledAt).toBeNull();
+    expect(await verifyPassword(admin.passwordHash, "a long dev password")).toBe(true);
+  });
+
+  it("generates and reports a random admin password when none is given", async () => {
+    const run = options({ adminPassword: undefined });
+    await seed(dbs.app, run);
+    const generated = /generated password: (\S+)/.exec(run.messages.join("\n"))?.[1];
+    expect(generated).toMatch(/^[A-Za-z0-9_-]{24}$/);
+    const admin = await dbs.app.adminUser.findUniqueOrThrow({
+      where: { email: "admin@example.com" },
+    });
+    expect(await verifyPassword(admin.passwordHash, generated ?? "")).toBe(true);
+  });
+
+  it("refuses a short admin password", async () => {
+    await expect(seed(dbs.app, options({ adminPassword: "short" }))).rejects.toThrow(
+      /at least 10 characters/,
+    );
+  });
+
+  it("records opening stock in the ledger and keeps digital products unbuyable until keys exist", async () => {
+    await seed(dbs.app, options());
+    const variants = await dbs.app.productVariant.findMany({
+      include: { inventoryMovements: true, product: { select: { type: true } } },
+    });
+    for (const variant of variants) {
+      const ledger = variant.inventoryMovements.reduce((sum, movement) => sum + movement.delta, 0);
+      expect(ledger, variant.sku).toBe(variant.stock);
+      if (variant.product.type === "DIGITAL") expect(variant.stock, variant.sku).toBe(0);
+    }
+  });
+});
+
+describe("slugify", () => {
+  it("makes URL-safe slugs", () => {
+    expect(slugify("TP-Link")).toBe("tp-link");
+    expect(slugify("  Café Crème & Co. ")).toBe("cafe-creme-co");
+    expect(slugify("RTX 4070 Ti")).toBe("rtx-4070-ti");
+  });
+});

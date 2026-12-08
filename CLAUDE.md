@@ -351,6 +351,8 @@ Target **OWASP ASVS Level 2** and the **OWASP Top 10**.
 ```
 NODE_ENV, PORT
 DATABASE_URL, DATABASE_MIGRATION_URL
+TEST_DATABASE_URL, TEST_DATABASE_MIGRATION_URL   # integration tests only; database name must end in _test
+SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD           # dev seed only
 REDIS_URL
 SESSION_SECRET, CSRF_SECRET
 ENCRYPTION_KEY                 # 32-byte base64 for AES-256-GCM

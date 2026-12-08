@@ -12,7 +12,8 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
-  migrations: { path: "prisma/migrations" },
+  // `prisma db seed` runs the same script as `npm run db:seed`.
+  migrations: { path: "prisma/migrations", seed: "node prisma/seed.ts" },
   datasource: {
     // `prisma generate` needs no database, so the URL is optional here; migrate commands fail
     // clearly without it.
