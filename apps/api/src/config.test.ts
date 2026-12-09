@@ -35,6 +35,13 @@ describe("loadConfig", () => {
     expect(config.trustProxyHops).toBe(0);
     expect(config.corsOrigins).toEqual(["http://localhost:3000", "http://localhost:5174"]);
     expect(config.isProduction).toBe(false);
+    expect(config.passwordBreachCheck).toBe("hibp");
+    expect(config.docsEnabled).toBe(true);
+    expect(config.smtp).toEqual({
+      host: "127.0.0.1",
+      port: 1025,
+      from: "Icon Infosys <no-reply@localhost>",
+    });
   });
 
   it("reports every missing variable at once", () => {
@@ -165,6 +172,16 @@ describe("loadConfig", () => {
       );
       expect(issues).toContain("API_URL must use https in production");
       expect(issues).toContain("CORS_ORIGINS must use https origins in production");
+    });
+
+    it("never serves API docs", () => {
+      expect(loadConfig(validEnv({ NODE_ENV: "production", ...HTTPS })).docsEnabled).toBe(false);
+    });
+
+    it("refuses turning off the breached-password check", () => {
+      expect(
+        issuesFor(validEnv({ NODE_ENV: "production", ...HTTPS, PASSWORD_BREACH_CHECK: "off" })),
+      ).toContain("PASSWORD_BREACH_CHECK cannot be off in production");
     });
 
     it("refuses the mock payment provider", () => {

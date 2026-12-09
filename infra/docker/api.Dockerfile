@@ -38,10 +38,12 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=4000
 WORKDIR /app
-# Root-owned and read-only to the app user. When the API starts depending on a workspace package
-# (e.g. @icon/shared), copy that package's manifest and src here too.
+# Root-owned and read-only to the app user. Workspace packages the API imports at runtime are
+# copied as manifest + src (node_modules/@icon/* are symlinks to them); add new ones here.
 COPY --from=prod-deps --chown=root:root /app/node_modules ./node_modules
 COPY --from=prod-deps --chown=root:root /app/package.json ./
+COPY --from=prod-deps --chown=root:root /app/packages/shared/package.json packages/shared/
+COPY --chown=root:root packages/shared/src packages/shared/src
 COPY --from=prod-deps --chown=root:root /app/apps/api/package.json apps/api/
 COPY --chown=root:root apps/api/src apps/api/src
 COPY --from=build --chown=root:root /app/apps/api/src/generated apps/api/src/generated
@@ -50,6 +52,7 @@ WORKDIR /app/apps/api
 EXPOSE 4000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+# The same image runs the BullMQ worker with: node src/worker.ts
 # Exec form makes node PID 1, so it receives SIGTERM directly; close-with-grace installs the handlers
 # that drain in-flight requests and close Postgres/Redis before exiting.
 CMD ["node", "src/server.ts"]

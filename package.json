@@ -13,7 +13,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run infra:up && turbo run dev",
+    "dev": "npm run infra:up && turbo run dev dev:worker",
     "build": "turbo run build",
     "lint": "turbo run lint && eslint --max-warnings=0 scripts prettier.config.js && npm run lint:light-theme && npm run format:check",
     "lint:light-theme": "node scripts/check-light-theme.ts",

@@ -352,6 +352,7 @@ Target **OWASP ASVS Level 2** and the **OWASP Top 10**.
 NODE_ENV, PORT
 DATABASE_URL, DATABASE_MIGRATION_URL
 TEST_DATABASE_URL, TEST_DATABASE_MIGRATION_URL   # integration tests only; database name must end in _test
+TEST_REDIS_URL                 # integration tests only; Redis database index other than 0
 SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD           # dev seed only
 REDIS_URL
 SESSION_SECRET, CSRF_SECRET
@@ -365,6 +366,7 @@ STORAGE_DRIVER                 # local | s3
 S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY
 DEFAULT_CURRENCY=GBP
 SENTRY_DSN                     # optional
+PASSWORD_BREACH_CHECK          # hibp (default) | off (never in production)
 ```
 
 ---

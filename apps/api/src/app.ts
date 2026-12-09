@@ -4,12 +4,25 @@
  */
 import Fastify, { LogController } from "fastify";
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
+import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import type { Config } from "./config.ts";
+import type { BreachedPasswordChecker } from "./lib/breached-passwords.ts";
 import { requestIdFrom } from "./logger.ts";
+import { createAuthRepo } from "./modules/auth/repo.ts";
+import { authRoutes } from "./modules/auth/routes.ts";
+import { createAuthService } from "./modules/auth/service.ts";
+import type { AuthServiceDeps } from "./modules/auth/service.ts";
+import { SessionStore } from "./modules/auth/sessions.ts";
+import { LoginThrottle, SendLimiter } from "./modules/auth/throttle.ts";
 import { healthRoutes } from "./modules/health/routes.ts";
+import type { EmailQueue } from "./modules/notifications/queue.ts";
 import { closeCache } from "./plugins/clients.ts";
 import type { Cache, Database } from "./plugins/clients.ts";
+import { registerCookies } from "./plugins/cookies.ts";
+import { registerCsrf } from "./plugins/csrf.ts";
+import { registerDocs } from "./plugins/docs.ts";
 import { registerErrorHandling } from "./plugins/error-handler.ts";
+import { registerRateLimit } from "./plugins/rate-limit.ts";
 import { registerSecurity } from "./plugins/security.ts";
 
 export interface AppDependencies {
@@ -18,6 +31,12 @@ export interface AppDependencies {
   cache: Cache;
   /** A pino logger built from `loggerOptions()`; tests pass a silent or capturing one. */
   logger: FastifyBaseLogger;
+  emails: EmailQueue;
+  breachChecker: BreachedPasswordChecker;
+  /** Tests only: deterministic time, no real delays, awaitable background work. */
+  authOverrides?: Partial<
+    Pick<AuthServiceDeps, "now" | "sleep" | "defer" | "sessions" | "throttle">
+  >;
 }
 
 declare module "fastify" {
@@ -36,6 +55,9 @@ export async function buildApp({
   db,
   cache,
   logger,
+  emails,
+  breachChecker,
+  authOverrides = {},
 }: AppDependencies): Promise<FastifyInstance> {
   const app = Fastify({
     loggerInstance: logger,
@@ -58,11 +80,19 @@ export async function buildApp({
     reply.header("x-request-id", request.id);
   });
   app.addHook("onClose", async () => {
-    await Promise.allSettled([db.$disconnect(), closeCache(cache)]);
+    await Promise.allSettled([db.$disconnect(), closeCache(cache), emails.close()]);
   });
+
+  // Every route validates and serialises with Zod schemas, shared with the front-ends (§7, §14).
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
 
   registerErrorHandling(app);
   await registerSecurity(app, config);
+  await registerCookies(app, config.secrets.session);
+  await registerCsrf(app, config.secrets.csrf);
+  await registerRateLimit(app, cache);
+  await registerDocs(app, config.docsEnabled);
 
   await app.register(healthRoutes, {
     checks: [
@@ -70,6 +100,19 @@ export async function buildApp({
       { name: "redis", run: () => cache.ping() },
     ],
   });
+
+  const auth = createAuthService({
+    repo: createAuthRepo(db),
+    sessions: new SessionStore(cache),
+    throttle: new LoginThrottle(cache),
+    sendLimiter: new SendLimiter(cache),
+    emails,
+    breachChecker,
+    storefrontUrl: config.urls.storefront,
+    logger: app.log,
+    ...authOverrides,
+  });
+  await app.register(authRoutes, { prefix: "/v1/auth", service: auth, cache });
 
   return app;
 }

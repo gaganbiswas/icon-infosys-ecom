@@ -4,8 +4,24 @@ import type { Logger } from "pino";
 import { buildApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
 import type { Config } from "../src/config.ts";
+import { noBreachCheck } from "../src/lib/breached-passwords.ts";
 import { loggerOptions } from "../src/logger.ts";
+import type { EmailJob } from "../src/modules/notifications/emails.ts";
+import type { EmailQueue } from "../src/modules/notifications/queue.ts";
 import type { Cache, Database } from "../src/plugins/clients.ts";
+
+/** An email queue that records jobs instead of sending them. */
+export function recordingEmails(): EmailQueue & { sent: EmailJob[] } {
+  const sent: EmailJob[] = [];
+  return {
+    sent,
+    enqueue: (job) => {
+      sent.push(job);
+      return Promise.resolve();
+    },
+    close: () => Promise.resolve(),
+  };
+}
 
 /** A complete, valid development environment. Tests override individual keys. */
 export function validEnv(overrides: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
@@ -65,8 +81,15 @@ export function fakeClients(
       return Promise.resolve();
     },
   };
-  const cache = {
+  const cache: Record<string, unknown> = {
     status: "ready",
+    // The rate-limit store defines Lua commands; the fake counts every request as the first.
+    defineCommand(name: string) {
+      cache[name] = (...args: unknown[]) => {
+        const callback = args.at(-1) as (error: null, result: [number, number]) => void;
+        callback(null, [1, 60_000]);
+      };
+    },
     ping: () => (health.cache ?? (() => Promise.resolve("PONG")))(),
     quit: () => {
       calls.cacheQuit++;
@@ -88,6 +111,13 @@ export async function testApp(
   const config = options.config ?? testConfig();
   const clients = options.clients ?? fakeClients();
   const logger = options.logger ?? pino({ level: "silent" });
-  const app = await buildApp({ config, db: clients.db, cache: clients.cache, logger });
+  const app = await buildApp({
+    config,
+    db: clients.db,
+    cache: clients.cache,
+    logger,
+    emails: recordingEmails(),
+    breachChecker: noBreachCheck,
+  });
   return { app, config, clients };
 }

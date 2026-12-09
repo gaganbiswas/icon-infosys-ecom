@@ -7,7 +7,9 @@ import { pino } from "pino";
 import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import type { Config } from "./config.ts";
+import { hibpChecker, noBreachCheck } from "./lib/breached-passwords.ts";
 import { loggerOptions } from "./logger.ts";
+import { bullEmailQueue } from "./modules/notifications/queue.ts";
 import { createCache, createDatabase } from "./plugins/clients.ts";
 
 /** Shorter than Docker's stop_grace_period (30 s) so we exit before being killed. */
@@ -31,7 +33,14 @@ const db = createDatabase(config);
 const cache = createCache(config, (error) => {
   logger.warn({ err: error }, "redis connection error");
 });
-const app = await buildApp({ config, db, cache, logger });
+const app = await buildApp({
+  config,
+  db,
+  cache,
+  logger,
+  emails: bullEmailQueue(config.redisUrl),
+  breachChecker: config.passwordBreachCheck === "hibp" ? hibpChecker({ logger }) : noBreachCheck,
+});
 
 closeWithGrace({ delay: SHUTDOWN_DELAY_MS }, async ({ signal, err }) => {
   if (err) {

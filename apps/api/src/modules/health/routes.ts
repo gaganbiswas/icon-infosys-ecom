@@ -11,12 +11,15 @@ export interface HealthRoutesOptions {
 }
 
 export const healthRoutes: FastifyPluginCallback<HealthRoutesOptions> = (app, { checks }, done) => {
-  app.get("/healthz", async (_request, reply) => {
+  // Probed by Docker and Nginx: never rate-limited.
+  const options = { config: { rateLimit: false } } as const;
+
+  app.get("/healthz", options, async (_request, reply) => {
     reply.header("cache-control", "no-store");
     return { status: "ok" };
   });
 
-  app.get("/readyz", async (request, reply) => {
+  app.get("/readyz", options, async (request, reply) => {
     const result = await checkReadiness(checks);
     reply.header("cache-control", "no-store");
     if (!result.ready) {

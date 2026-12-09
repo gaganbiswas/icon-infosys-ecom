@@ -24,6 +24,11 @@
       "cache": false,
       "persistent": true,
       "dependsOn": ["generate"]
+    },
+    "dev:worker": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["generate"]
     }
   }
 }

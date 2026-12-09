@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import { capturingLogger, fakeClients, testApp, testConfig } from "../test/helpers.ts";
 import { AppError } from "./lib/errors.ts";
 import type { ErrorBody } from "./lib/errors.ts";
@@ -139,20 +140,15 @@ describe("error handling", () => {
         { path: "/version", message: "is stale" },
       ]);
     });
+    // These test body handling, so they skip the CSRF check (covered below).
+    const noCsrf = { config: { csrf: false } } as const;
     app.post(
       "/typed",
-      {
-        schema: {
-          body: {
-            type: "object",
-            required: ["qty"],
-            properties: { qty: { type: "integer", minimum: 1 } },
-          },
-        },
-      },
+      { ...noCsrf, schema: { body: z.strictObject({ qty: z.int().min(1) }) } },
       () => ({ ok: true }),
     );
-    app.post("/echo", (request) => request.body);
+    app.post("/echo", noCsrf, (request) => request.body);
+    app.post("/guarded", () => ({ ok: true }));
     return app;
   }
 
@@ -226,6 +222,20 @@ describe("error handling", () => {
     expect(res.json<ErrorBody>().error.code).toBe("PAYLOAD_TOO_LARGE");
   });
 
+  it("rejects state-changing requests without a CSRF token with 403", async () => {
+    const app = await appWithRoutes();
+    const res = await app.inject({ method: "POST", url: "/guarded", payload: {} });
+    expect(res.statusCode).toBe(403);
+    expect(res.json<ErrorBody>().error.code).toBe("CSRF_TOKEN_INVALID");
+  });
+
+  it("rejects unknown fields", async () => {
+    const app = await appWithRoutes();
+    const res = await app.inject({ method: "POST", url: "/typed", payload: { qty: 1, x: 1 } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json<ErrorBody>().error.code).toBe("VALIDATION_ERROR");
+  });
+
   it("rejects unsupported content types with 415", async () => {
     const app = await appWithRoutes();
     const res = await app.inject({
@@ -236,6 +246,26 @@ describe("error handling", () => {
     });
     expect(res.statusCode).toBe(415);
     expect(res.json<ErrorBody>().error.code).toBe("UNSUPPORTED_MEDIA_TYPE");
+  });
+});
+
+describe("OpenAPI docs", () => {
+  it("documents the auth routes outside production", async () => {
+    const { app } = await start();
+    const res = await app.inject({ method: "GET", url: "/v1/docs/openapi.json" });
+    expect(res.statusCode).toBe(200);
+    const doc = res.json<{ openapi: string; paths: Record<string, unknown> }>();
+    expect(doc.openapi).toMatch(/^3\./);
+    expect(Object.keys(doc.paths)).toEqual(
+      expect.arrayContaining(["/v1/auth/register", "/v1/auth/login", "/v1/auth/session"]),
+    );
+    expect(Object.keys(doc.paths)).not.toContain("/v1/docs/openapi.json");
+  });
+
+  it("is not served when disabled", async () => {
+    const { app } = await start({ config: { ...testConfig(), docsEnabled: false } });
+    const res = await app.inject({ method: "GET", url: "/v1/docs/openapi.json" });
+    expect(res.statusCode).toBe(404);
   });
 });
 

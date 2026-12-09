@@ -39,8 +39,22 @@ export function registerErrorHandling(app: FastifyInstance): void {
       const level = error.statusCode >= 500 ? "error" : "info";
       request.log[level]({ err: error }, "request failed");
       return reply
+        .headers(error.headers)
         .code(error.statusCode)
         .send(errorBody(error.code, error.message, request.id, error.details));
+    }
+
+    if ("code" in error && typeof error.code === "string" && error.code.startsWith("FST_CSRF_")) {
+      request.log.info({ err: error }, "csrf check failed");
+      return reply
+        .code(403)
+        .send(
+          errorBody(
+            "CSRF_TOKEN_INVALID",
+            "Your security token is missing or has expired. Refresh and try again.",
+            request.id,
+          ),
+        );
     }
 
     const statusCode = "statusCode" in error ? error.statusCode : undefined;

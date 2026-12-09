@@ -23,19 +23,33 @@ cp .env.example .env   # development values; read the comments in the file
 npm run infra:up       # Postgres 16 (port 5433), Redis, Mailpit; waits until healthy
 npm run db:deploy      # apply the migrations
 npm run db:seed        # demo catalogue + first admin (prints a generated password once)
-npm run dev            # all apps
+npm run dev            # all apps and the background worker
 ```
 
 The dev Postgres listens on **5433** so it does not clash with a locally installed PostgreSQL.
 On first start it creates two roles (`infra/docker/postgres/init/01-roles.sh`): `icon_migrator`
 (owns the schema, runs migrations) and `icon_app` (data only, what the API uses).
 Integration tests use a separate `icon_infosys_test` database, migrate it automatically and
-empty it between tests; they refuse any database whose name does not end in `_test`.
+empty it between tests; they refuse any database whose name does not end in `_test`. They also
+empty Redis database 1 (`TEST_REDIS_URL`) and refuse database 0, the one development uses.
 
 Database rules that Prisma cannot express (CHECK constraints, partial unique indexes, append-only
 and refund-limit triggers, order-number sequences) are hand-written at the end of a migration's
 SQL. `test/schema.integration.test.ts` checks them, and also fails if a later migration drifts from
 `schema.prisma`, leaves a foreign key unindexed or forgets the `updated_at` trigger.
+
+## Accounts and API
+
+Customer auth lives under `/v1/auth` (register, verify email, sign in and out, password reset).
+Sessions are server-side in Redis behind an `HttpOnly` `__Host-sid` cookie. Every `POST` needs an
+`X-CSRF-Token` header: get one from `GET /v1/auth/csrf`, and get a new one after signing in or out
+(tokens are bound to the session). Outside production the OpenAPI document is at
+`/v1/docs/openapi.json`.
+
+Emails are queued in Redis (BullMQ) and sent by the worker (`src/worker.ts`, started by
+`npm run dev`). In development they go to Mailpit: <http://127.0.0.1:8025>. New passwords are
+checked against Have I Been Pwned with k-anonymity; set `PASSWORD_BREACH_CHECK=off` to work
+offline (refused in production).
 
 ## Commands
 
@@ -63,7 +77,7 @@ apps/api        Fastify API: src/config.ts (env validation), src/app.ts, src/mod
 apps/web        Next.js storefront
 apps/admin      Admin SPA
 packages/config Shared TypeScript, ESLint and Prettier presets
-packages/shared Code shared by API and front-ends (brand name, later Zod schemas)
+packages/shared Code shared by API and front-ends: brand name, Zod request/response schemas
 packages/ui     Design tokens generated from the logo, and brand scripts
 infra/          Docker Compose (dev), Dockerfiles, Postgres init
 brand/logo.png  The original logo (never edited)

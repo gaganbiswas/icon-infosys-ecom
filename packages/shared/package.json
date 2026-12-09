@@ -5,7 +5,8 @@
   "description": "Zod schemas, DTO types, enums and helpers shared by the API and front-ends",
   "type": "module",
   "exports": {
-    "./brand": "./src/brand.ts"
+    "./brand": "./src/brand.ts",
+    "./auth": "./src/auth.ts"
   },
   "scripts": {
     "lint": "eslint --max-warnings=0 .",
@@ -16,5 +17,9 @@
     "@icon/config": "*",
     "@types/node": "24.19.4",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "libphonenumber-js": "1.13.17",
+    "zod": "4.6.7"
   }
 }

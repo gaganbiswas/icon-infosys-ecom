@@ -22,13 +22,22 @@ export class AppError extends Error {
   readonly statusCode: number;
   readonly code: string;
   readonly details: ErrorDetail[] | undefined;
+  /** Response headers that go with the error, e.g. Retry-After. */
+  readonly headers: Readonly<Record<string, string>>;
 
-  constructor(statusCode: number, code: string, message: string, details?: ErrorDetail[]) {
+  constructor(
+    statusCode: number,
+    code: string,
+    message: string,
+    details?: ErrorDetail[],
+    headers: Readonly<Record<string, string>> = {},
+  ) {
     super(message);
     this.name = "AppError";
     this.statusCode = statusCode;
     this.code = code;
     this.details = details;
+    this.headers = headers;
   }
 }
 
@@ -62,3 +71,13 @@ export const INTERNAL_ERROR = {
   code: "INTERNAL_ERROR",
   message: "An unexpected error occurred.",
 } as const;
+
+/**
+ * A dependency that auth relies on (Redis) is unavailable. Auth fails closed (§15.4): the client
+ * gets a 503 to retry, never a silently unauthenticated or unthrottled request.
+ */
+export function serviceUnavailable(cause?: unknown): AppError {
+  const error = new AppError(503, "SERVICE_UNAVAILABLE", "The service is temporarily unavailable.");
+  if (cause !== undefined) error.cause = cause;
+  return error;
+}

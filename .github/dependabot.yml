@@ -18,6 +18,13 @@ updates:
         patterns: ["prisma", "@prisma/*"]
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+    ignore:
+      # CLAUDE.md §2: TypeScript stays below 6.1 until typescript-eslint supports newer versions.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+      # Node types follow the runtime (Node 24 LTS, §2), not the newest Node release.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

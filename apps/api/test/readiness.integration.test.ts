@@ -8,7 +8,8 @@ import { buildApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
 import { createCache, createDatabase } from "../src/plugins/clients.ts";
 import type { Cache, Database } from "../src/plugins/clients.ts";
-import { validEnv } from "./helpers.ts";
+import { noBreachCheck } from "../src/lib/breached-passwords.ts";
+import { recordingEmails, validEnv } from "./helpers.ts";
 import { integrationEnv } from "./integration-env.ts";
 
 const env = integrationEnv();
@@ -59,6 +60,8 @@ describe("readiness against real services", () => {
       db: appDb,
       cache: appCache,
       logger: pino({ level: "silent" }),
+      emails: recordingEmails(),
+      breachChecker: noBreachCheck,
     });
     try {
       await connected(appCache);

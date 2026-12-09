@@ -91,6 +91,8 @@ const schema = z
       .regex(/^[A-Z]{3}$/, "must be an ISO 4217 code such as GBP")
       .default("GBP"),
     SENTRY_DSN: optionalNonEmpty,
+    /** k-anonymity check of new passwords against Have I Been Pwned (§5.1). Off only outside production. */
+    PASSWORD_BREACH_CHECK: z.enum(["hibp", "off"]).default("hibp"),
   })
   .superRefine((env, ctx) => {
     const requireKeys = (keys: readonly (keyof typeof env)[], reason: string) => {
@@ -158,6 +160,13 @@ const schema = z
         message: "cannot be mock in production",
       });
     }
+    if (env.PASSWORD_BREACH_CHECK === "off") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["PASSWORD_BREACH_CHECK"],
+        message: "cannot be off in production",
+      });
+    }
   });
 
 type Env = z.infer<typeof schema>;
@@ -173,6 +182,12 @@ export interface Config {
   redisUrl: string;
   corsOrigins: readonly string[];
   urls: { storefront: string; admin: string; api: string };
+  /** SESSION_SECRET signs cookies; CSRF_SECRET keys the CSRF token HMAC. */
+  secrets: { session: string; csrf: string };
+  smtp: { host: string; port: number; user?: string; pass?: string; from: string };
+  passwordBreachCheck: Env["PASSWORD_BREACH_CHECK"];
+  /** OpenAPI document at /v1/docs/openapi.json; never served in production (§8). */
+  docsEnabled: boolean;
 }
 
 export class ConfigError extends Error {
@@ -214,5 +229,15 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     redisUrl: env.REDIS_URL,
     corsOrigins: env.CORS_ORIGINS,
     urls: { storefront: env.STOREFRONT_URL, admin: env.ADMIN_URL, api: env.API_URL },
+    secrets: { session: env.SESSION_SECRET, csrf: env.CSRF_SECRET },
+    smtp: {
+      host: env.SMTP_HOST,
+      port: env.SMTP_PORT,
+      ...(env.SMTP_USER === undefined ? {} : { user: env.SMTP_USER }),
+      ...(env.SMTP_PASS === undefined ? {} : { pass: env.SMTP_PASS }),
+      from: env.MAIL_FROM,
+    },
+    passwordBreachCheck: env.PASSWORD_BREACH_CHECK,
+    docsEnabled: env.NODE_ENV !== "production",
   };
 }
