@@ -150,13 +150,13 @@ describe("prices, ratings and stock", () => {
   const v = (priceMinor: number, compareAtPriceMinor: number | null = null) => ({
     priceMinor,
     compareAtPriceMinor,
-    currency: "GBP",
+    currency: "INR",
   });
 
   it("summarises the cheapest variant", () => {
     expect(priceSummary([v(5_000), v(3_000, 4_000), v(9_000)])).toEqual({
-      price: { amountMinor: 3_000, currency: "GBP" },
-      compareAtPrice: { amountMinor: 4_000, currency: "GBP" },
+      price: { amountMinor: 3_000, currency: "INR" },
+      compareAtPrice: { amountMinor: 4_000, currency: "INR" },
       hasPriceRange: true,
     });
     expect(priceSummary([v(3_000), v(3_000)])?.hasPriceRange).toBe(false);

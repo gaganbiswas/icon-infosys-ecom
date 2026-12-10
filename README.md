@@ -1,6 +1,7 @@
 # Icon Infosys
 
 E-commerce platform for a computer store: laptops, components, software and accessories.
+It sells in India: prices in rupees including GST, delivery within India, Indian English.
 `CLAUDE.md` is the specification (stack, security rules, milestones); read it before changing anything.
 
 | App          | What                           | Local URL             |
@@ -60,7 +61,7 @@ The storefront reads the catalogue anonymously; no session or CSRF token is need
 | `GET /v1/catalog/categories`       | The visible category tree                                                                                            |
 | `GET /v1/catalog/categories/:slug` | One category: breadcrumbs, children, spec filters                                                                    |
 | `GET /v1/catalog/brands`           | Brands that have visible products                                                                                    |
-| `GET /v1/catalog/products`         | Listing: `category`, `brand`, `minPrice`, `maxPrice` (pence), `inStock`, `spec=key:value`, `sort`, `cursor`, `limit` |
+| `GET /v1/catalog/products`         | Listing: `category`, `brand`, `minPrice`, `maxPrice` (paise), `inStock`, `spec=key:value`, `sort`, `cursor`, `limit` |
 | `GET /v1/catalog/products/:slug`   | Product detail with live stock and related products                                                                  |
 | `GET /v1/catalog/compare?id=…`     | Up to 4 products from one category, side by side                                                                     |
 | `GET /v1/search?q=…`               | Full-text search with the same filters and facets; typo-tolerant fallback                                            |
@@ -86,6 +87,40 @@ random key. `STORAGE_DRIVER` chooses where they go:
 - **`s3`**: any S3-compatible bucket. Public files are fetched from `MEDIA_BASE_URL`. Locally,
   `infra:up` runs an S3 mock on port 9090 that the storage tests use.
 
+Shopping endpoints for the storefront:
+
+| Endpoint                                                         | What it does                                                    |
+| ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| `GET /v1/content/posters?placement=…`                            | Active posters for the home carousel, promo strip or a category |
+| `GET /v1/catalog/products/:slug/reviews`                         | Published reviews and the rating summary                        |
+| `GET /v1/cart`                                                   | The cart, priced from the database with notices about changes   |
+| `POST /v1/cart/items`, `PUT`/`DELETE /v1/cart/items/:variantId`  | Add, set or remove a line; returns the whole cart               |
+| `GET /v1/wishlist`, `PUT`/`DELETE /v1/wishlist/items/:variantId` | Signed-in wishlist and back-in-stock alerts                     |
+
+Guests get a cart behind an `HttpOnly` `__Host-cart` cookie; it merges into their account cart
+when they sign in. Cart writes need the CSRF header like every other `POST`/`PUT`/`DELETE`.
+
+## Storefront
+
+`apps/web` renders every page per request, because the Content-Security-Policy carries a fresh
+nonce (`src/proxy.ts`). API reads are still cached in Next's data cache with tags
+(`src/lib/catalog.ts`), so pages stay fast. The storefront server reaches the API at
+`API_INTERNAL_URL` and sends `INTERNAL_API_TOKEN`, which exempts it from the per-IP rate limit
+that all its visitors would otherwise share. Browsers talk to `API_URL` directly, with cookies.
+
+Pages: home, category listings with filters, deals, search, product detail, compare, cart,
+wishlist, and sign-in, registration, email verification and password reset. Checkout arrives
+in Milestone 7. Screens are built for 360 px first. Recently viewed products and recent
+searches stay on the device, and only after the visitor accepts the consent banner (DPDP Act 2023).
+
+End-to-end tests (`apps/web/e2e`) run against the running dev stack with the seeded catalogue,
+on iPhone SE, Pixel 7 and desktop profiles:
+
+```bash
+npx playwright install chromium   # once; or set PLAYWRIGHT_CHANNEL=chrome to use installed Chrome
+npm run test:e2e
+```
+
 ## Commands
 
 | Command                                   | What it does                                                    |
@@ -93,6 +128,7 @@ random key. `STORAGE_DRIVER` chooses where they go:
 | `npm run lint`                            | ESLint (zero warnings), light-theme check, Prettier check       |
 | `npm run typecheck`                       | TypeScript in every workspace                                   |
 | `npm test`                                | Unit + integration tests (integration needs `npm run infra:up`) |
+| `npm run test:e2e`                        | Playwright storefront tests (needs `npm run dev` and the seed)  |
 | `npm run build`                           | Production builds of the storefront and admin panel             |
 | `npm run format`                          | Prettier, write mode                                            |
 | `npm run infra:up` / `infra:down`         | Start / stop the local Docker stack                             |

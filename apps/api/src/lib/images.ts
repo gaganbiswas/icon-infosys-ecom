@@ -167,3 +167,27 @@ export function imageSources(
     srcset: { avif: srcsetFor("avif"), webp: srcsetFor("webp") },
   };
 }
+
+/**
+ * Crops an upload to a poster format (§5.9) and stores it like any other image. The type is
+ * checked by magic bytes before sharp ever decodes the file. "attention" keeps the most salient
+ * region when the aspect ratio has to change.
+ */
+export async function storePosterImage(
+  storage: ObjectStorage,
+  bytes: Uint8Array,
+  format: { width: number; height: number },
+): Promise<StoredImage> {
+  await detectImageType(bytes);
+  let cropped: Buffer;
+  try {
+    cropped = await sharp(bytes, { limitInputPixels: IMAGE_MAX_PIXELS, failOn: "error" })
+      .autoOrient()
+      .resize({ width: format.width, height: format.height, fit: "cover", position: "attention" })
+      .png()
+      .toBuffer();
+  } catch {
+    throw unsupportedImage();
+  }
+  return storeImage(storage, "posters", cropped);
+}

@@ -19,6 +19,7 @@ const HTTPS = {
   CORS_ORIGINS: "https://www.example.com,https://admin.example.com",
   SESSION_SECRET: "k3Jx9q2Lm7Vt0Rb5Yw8Hn1Cd4Fg6Sa3Ze7Qp",
   CSRF_SECRET: "Tz8Wq1Ny5Ub2Ix7Ok0Lp4Ma9Rs3Dc6Ve1Bf",
+  INTERNAL_API_TOKEN: "Gm4Pz7Kq2Wv9Xc1Rt6Yb3Nh8Js5Ld0Fa2Ue",
   PAYMENT_PROVIDER: "truelayer",
   PAYMENT_API_BASE_URL: "https://pay.example.com",
   PAYMENT_CLIENT_ID: "id",
@@ -150,6 +151,20 @@ describe("loadConfig", () => {
     );
   });
 
+  it("keeps the internal API token optional outside production, but distinct and long", () => {
+    expect(loadConfig(validEnv()).secrets.internalApi).toBeUndefined();
+    expect(loadConfig(validEnv({ INTERNAL_API_TOKEN: "i".repeat(40) })).secrets.internalApi).toBe(
+      "i".repeat(40),
+    );
+    expect(issuesFor(validEnv({ INTERNAL_API_TOKEN: "short" })).join("\n")).toContain(
+      "INTERNAL_API_TOKEN",
+    );
+    const env = validEnv();
+    expect(issuesFor({ ...env, INTERNAL_API_TOKEN: env.SESSION_SECRET })).toContain(
+      "INTERNAL_API_TOKEN must differ from SESSION_SECRET and CSRF_SECRET",
+    );
+  });
+
   it("rejects an invalid PORT and LOG_LEVEL", () => {
     const issues = issuesFor(validEnv({ PORT: "70000", LOG_LEVEL: "loud" })).join("\n");
     expect(issues).toContain("PORT");
@@ -172,6 +187,12 @@ describe("loadConfig", () => {
       );
       expect(issues).toContain("API_URL must use https in production");
       expect(issues).toContain("CORS_ORIGINS must use https origins in production");
+    });
+
+    it("requires the internal API token", () => {
+      expect(
+        issuesFor(validEnv({ NODE_ENV: "production", ...HTTPS, INTERNAL_API_TOKEN: "" })),
+      ).toContain("INTERNAL_API_TOKEN is required in production");
     });
 
     it("never serves API docs", () => {

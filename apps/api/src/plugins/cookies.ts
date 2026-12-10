@@ -8,6 +8,8 @@ import type { SessionRecord } from "../modules/auth/sessions.ts";
 
 export const SESSION_COOKIE = "__Host-sid";
 export const CSRF_COOKIE = "__Host-csrf";
+/** Links a visitor to their guest cart (§5.5); merged into the account cart after sign-in. */
+export const GUEST_CART_COOKIE = "__Host-cart";
 
 /** Storefront cookies are SameSite=Lax (§7); the admin panel will use its own Strict cookie. */
 export const BASE_COOKIE_OPTIONS = {
@@ -42,4 +44,23 @@ export function setSessionCookie(reply: FastifyReply, token: string, record: Ses
 
 export function clearSessionCookie(reply: FastifyReply): void {
   reply.clearCookie(SESSION_COOKIE, BASE_COOKIE_OPTIONS);
+}
+
+/** The guest cart token from a correctly signed cookie, or undefined. */
+export function readGuestCartToken(request: FastifyRequest): string | undefined {
+  const raw = request.cookies[GUEST_CART_COOKIE];
+  if (!raw) return undefined;
+  const unsigned = request.unsignCookie(raw);
+  return unsigned.valid && unsigned.value ? unsigned.value : undefined;
+}
+
+export function setGuestCartCookie(reply: FastifyReply, token: string, maxAgeMs: number): void {
+  reply.setCookie(GUEST_CART_COOKIE, token, {
+    ...BASE_COOKIE_OPTIONS,
+    maxAge: Math.floor(maxAgeMs / 1000),
+  });
+}
+
+export function clearGuestCartCookie(reply: FastifyReply): void {
+  reply.clearCookie(GUEST_CART_COOKIE, BASE_COOKIE_OPTIONS);
 }

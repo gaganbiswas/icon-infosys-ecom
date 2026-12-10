@@ -85,7 +85,7 @@ export function createSearchService({ engine, catalog, cache, currency }: Search
         ? [{ slug: brand.slug, name: brand.name, count, selected: selectedBrandIds.includes(id) }]
         : [];
     });
-    brands.sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
+    brands.sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
 
     const specFacets = attributes.map((attribute) => {
       const selected = specs.find((s) => s.key === attribute.key)?.values ?? [];
@@ -150,6 +150,7 @@ export function createSearchService({ engine, catalog, cache, currency }: Search
       ...(input.minPrice === undefined ? {} : { minPrice: input.minPrice }),
       ...(input.maxPrice === undefined ? {} : { maxPrice: input.maxPrice }),
       ...(input.inStock === undefined ? {} : { inStock: input.inStock }),
+      ...(input.onSale === undefined ? {} : { onSale: input.onSale }),
       specs,
       facetKeys: filterable.map((attribute) => attribute.key),
       sort,

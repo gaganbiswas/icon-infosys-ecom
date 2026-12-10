@@ -137,7 +137,7 @@ describe("product listings", () => {
       name: "Acme Swift 14 Laptop",
       type: "PHYSICAL",
       brand: { slug: "acme", name: "Acme" },
-      price: { amountMinor: 79_900, currency: "GBP" },
+      price: { amountMinor: 79_900, currency: "INR" },
       compareAtPrice: null,
       hasPriceRange: true,
       inStock: true,
@@ -161,7 +161,7 @@ describe("product listings", () => {
       { slug: "acme", name: "Acme", count: 2, selected: false },
       { slug: "zenith", name: "Zenith", count: 1, selected: false },
     ]);
-    expect(body.facets.price).toEqual({ min: 79_900, max: 149_900, currency: "GBP" });
+    expect(body.facets.price).toEqual({ min: 79_900, max: 149_900, currency: "INR" });
     expect(body.facets.inStockCount).toBe(2);
     const ram = body.facets.specs.find((s) => s.key === "ram_gb");
     // From product specs and variant options alike.

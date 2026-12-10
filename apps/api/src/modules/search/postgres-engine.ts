@@ -56,6 +56,7 @@ function baseQuery(params: FindParams): Prisma.Sql {
         coalesce(p.published_at, p.created_at) AS listed_at,
         v.min_price,
         v.in_stock,
+        v.on_sale,
         v.options,
         ${rank} AS rank
       FROM products p
@@ -63,6 +64,7 @@ function baseQuery(params: FindParams): Prisma.Sql {
         SELECT
           min(pv.price_minor) AS min_price,
           bool_or(pv.stock > 0) AS in_stock,
+          bool_or(pv.compare_at_price_minor > pv.price_minor) AS on_sale,
           jsonb_agg(pv.options) AS options
         FROM product_variants pv
         WHERE pv.product_id = p.id AND pv.is_active AND pv.deleted_at IS NULL
@@ -74,7 +76,7 @@ function baseQuery(params: FindParams): Prisma.Sql {
     )`;
 }
 
-type FilterGroup = "brand" | "price" | "stock" | `spec:${string}`;
+type FilterGroup = "brand" | "price" | "stock" | "sale" | `spec:${string}`;
 
 function specCondition(filter: SpecFilterValues): Prisma.Sql {
   // Containment, so a value matches whether it sits in the product's specs or in a variant's options.
@@ -96,6 +98,7 @@ function filterGroups(params: FindParams): Map<FilterGroup, Prisma.Sql> {
   if (params.maxPrice !== undefined) price.push(Prisma.sql`b.min_price <= ${params.maxPrice}`);
   if (price.length > 0) groups.set("price", Prisma.join(price, " AND "));
   if (params.inStock === true) groups.set("stock", Prisma.sql`b.in_stock`);
+  if (params.onSale === true) groups.set("sale", Prisma.sql`b.on_sale`);
   for (const filter of params.specs) {
     if (filter.values.length > 0) groups.set(`spec:${filter.key}`, specCondition(filter));
   }
@@ -155,7 +158,7 @@ function isFacetValue(value: unknown): value is SpecValue {
 
 function compareValues(a: SpecValue, b: SpecValue): number {
   if (typeof a === "number" && typeof b === "number") return a - b;
-  return String(a).localeCompare(String(b), "en-GB", { numeric: true });
+  return String(a).localeCompare(String(b), "en-IN", { numeric: true });
 }
 
 export function postgresSearchEngine(db: Database): ProductSearchEngine {

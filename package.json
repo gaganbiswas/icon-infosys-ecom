@@ -23,6 +23,7 @@
     "db:status": "npm run db:status -w @icon/api",
     "db:seed": "npm run db:seed -w @icon/api",
     "test": "turbo run test",
+    "test:e2e": "npm run test:e2e -w @icon/web",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "brand:extract": "npm run brand:extract -w @icon/ui --",

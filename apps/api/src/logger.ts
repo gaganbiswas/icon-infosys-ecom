@@ -38,6 +38,7 @@ export const REDACT_PATHS = [
   "req.headers.authorization",
   "req.headers.cookie",
   'req.headers["x-csrf-token"]',
+  'req.headers["x-internal-token"]',
   'req.headers["idempotency-key"]',
   'res.headers["set-cookie"]',
   ...SENSITIVE_KEYS.flatMap((key) => [key, `*.${key}`, `*.*.${key}`]),

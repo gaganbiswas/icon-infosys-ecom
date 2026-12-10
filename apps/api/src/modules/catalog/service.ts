@@ -257,6 +257,14 @@ export function createCatalogService({ repo, cache, media }: CatalogServiceDeps)
       });
     },
 
+    /** The ID of a product customers can see, or a 404. */
+    async visibleProductId(slug: string): Promise<string> {
+      const catalog = await index();
+      const id = await repo.visibleProductId(slug, catalog.visibleCategoryIds());
+      if (id === null) throw notFound();
+      return id;
+    },
+
     async product(slug: string): Promise<ProductDetail> {
       const catalog = await index();
       // Only found products are cached: probing made-up slugs must not fill Redis.

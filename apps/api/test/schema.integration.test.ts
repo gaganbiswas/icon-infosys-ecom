@@ -237,10 +237,11 @@ describe("accounts", () => {
     const address = {
       userId: owner.id,
       fullName: "Anne-Marie O'Brien",
-      line1: "1 High Street",
-      city: "London",
-      postcode: "SW1A 1AA",
-      countryCode: "GB",
+      line1: "12 Park Street",
+      city: "Kolkata",
+      region: "West Bengal",
+      postcode: "700016",
+      countryCode: "IN",
       isDefaultBilling: true,
     };
     await dbs.app.address.create({ data: address });
@@ -286,9 +287,9 @@ describe("coupons (§15.2: usage limit redeemed in parallel)", () => {
 });
 
 describe("orders", () => {
-  it("assigns sequential human-readable order numbers in the Europe/London year", async () => {
-    const year = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/London",
+  it("assigns sequential human-readable order numbers in the India (Asia/Kolkata) year", async () => {
+    const year = new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
       year: "numeric",
     }).format(new Date());
     const first = await createOrder(dbs.app);

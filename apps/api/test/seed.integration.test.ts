@@ -7,6 +7,7 @@ import { seed, slugify } from "../prisma/seed.ts";
 import type { SeedOptions } from "../prisma/seed.ts";
 import { BRANDS, CMS_PAGES, PRODUCTS, SHIPPING_METHODS } from "../prisma/seed-data.ts";
 import { seedImages } from "../prisma/seed-images.ts";
+import { POSTERS, seedPosters, seedReviews } from "../prisma/seed-showcase.ts";
 import { localStorage } from "../src/lib/storage.ts";
 import { verifyPassword } from "../src/lib/password.ts";
 import { connectTestDatabases, resetDatabase } from "./db.ts";
@@ -146,6 +147,46 @@ describe("seedImages", () => {
       }
       // Re-running adds nothing.
       expect(await seedImages(dbs.app, { storage, log, size: 320 })).toBe(0);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
+
+describe("seed showcase", () => {
+  // Generates and encodes poster artwork: slow on small CI runners.
+  it("creates posters and approved reviews once, with product ratings to match", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "icon-seed-posters-"));
+    try {
+      await seed(dbs.app, options());
+      const storage = localStorage({ dir, publicBaseUrl: "http://localhost:4000/media" });
+      const log = () => undefined;
+      expect(await seedPosters(dbs.app, storage, log)).toBe(POSTERS.length);
+      const posters = await dbs.app.poster.findMany();
+      expect(posters.every((p) => p.isEnabled && p.imageStatus === "READY")).toBe(true);
+      const banner = posters.find((p) => p.placement === "CATEGORY_BANNER");
+      expect(banner?.categoryId).not.toBeNull();
+      const hero = posters.find((p) => p.placement === "HOME_HERO");
+      expect(
+        (await storage.get("public", `${hero?.desktopImageKey ?? ""}/1920.webp`)).length,
+      ).toBeGreaterThan(0);
+      expect(
+        (await storage.get("public", `${hero?.mobileImageKey ?? ""}/1080.avif`)).length,
+      ).toBeGreaterThan(0);
+
+      const created = await seedReviews(dbs.app, log);
+      expect(created).toBeGreaterThan(0);
+      const legion = await dbs.app.product.findUniqueOrThrow({
+        where: { slug: "lenovo-legion-5-gaming-laptop" },
+      });
+      expect(legion).toMatchObject({ ratingCount: 3, ratingTotal: 14 });
+      const reviewer = await dbs.app.user.findFirstOrThrow({
+        where: { email: "demo.reviewer1@example.com" },
+      });
+      expect(reviewer.passwordHash).toMatch(/^\$argon2id\$/);
+
+      expect(await seedPosters(dbs.app, storage, log)).toBe(0);
+      expect(await seedReviews(dbs.app, log)).toBe(0);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

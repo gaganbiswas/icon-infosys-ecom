@@ -2,18 +2,27 @@
 /* Brand tokens generated from the logo (CLAUDE.md §18). Replaces Tailwind's default palette. */
 @import "@icon/ui/tokens/theme.css";
 
+/* Archivo, self-hosted by next/font, with its width axis (62–125 %) used as part of the voice:
+   wide for headlines and prices, normal for reading, condensed for spec tables. */
+@theme inline {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Room for the sticky header when jumping to #reviews and similar anchors. */
+    scroll-padding-top: 5rem;
   }
 
   body {
     min-height: 100dvh;
     background-color: var(--color-white);
     color: var(--color-neutral-900);
+    font-size: 1rem;
+    line-height: 1.5;
     /* Notched phones (§17). */
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-      env(safe-area-inset-left);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
   /* 16 px minimum stops iOS zooming into focused fields (§17). */
@@ -24,8 +33,12 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-primary-300);
+    outline: 3px solid var(--color-primary-400);
     outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 0.18em;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -38,4 +51,174 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* Type scale: 14 / 16 / 18 / 21 / 24 / 32 / 42 px, fluid at the top end. */
+@utility t-display {
+  font-size: clamp(1.75rem, 1.35rem + 1.9vw, 2.625rem);
+  font-stretch: 118%;
+  font-weight: 760;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+@utility t-heading {
+  font-size: clamp(1.3125rem, 1.15rem + 0.7vw, 1.75rem);
+  font-stretch: 112%;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+@utility t-subheading {
+  font-size: 1.125rem;
+  font-stretch: 106%;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+@utility t-price {
+  font-stretch: 112%;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+}
+
+@utility t-condensed {
+  font-stretch: 82%;
+}
+
+@utility t-small {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* Buttons: 48 px tall, comfortably above the 44 px touch minimum (§17). */
+@utility btn {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.375rem;
+  padding: 0 1.25rem;
+  font-weight: 650;
+  font-stretch: 104%;
+  line-height: 1.1;
+  text-align: center;
+  transition: background-color 120ms ease;
+  &:disabled,
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+@utility btn-primary {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  &:hover:not(:disabled) {
+    background-color: var(--color-primary-hover);
+  }
+}
+
+@utility btn-outline {
+  border: 1px solid var(--color-neutral-300);
+  background-color: var(--color-white);
+  color: var(--color-neutral-900);
+  &:hover:not(:disabled) {
+    border-color: var(--color-neutral-500);
+  }
+}
+
+/* Square icon buttons for the header and steppers: 44 × 44 px. */
+@utility icon-btn {
+  display: inline-flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  color: var(--color-neutral-800);
+  &:hover:not(:disabled) {
+    background-color: var(--color-neutral-100);
+  }
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+@utility field {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid var(--color-neutral-400);
+  border-radius: 0.375rem;
+  background-color: var(--color-white);
+  padding: 0.625rem 0.75rem;
+  color: var(--color-neutral-900);
+  &[aria-invalid="true"] {
+    border-color: var(--color-error);
+  }
+}
+
+/* Horizontal product rows on phones: swipe sideways, snap to cards. */
+@utility scroll-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(10.5rem, 44%);
+  gap: 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  /* Matches the row's px-4 inset, or snapping scrolls the first card to the screen edge. */
+  scroll-padding-inline: 1rem;
+  scrollbar-width: none;
+  & > * {
+    scroll-snap-align: start;
+  }
+}
+
+/* Radix dialogs: bottom sheets on phones, side panels on larger screens. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes panel-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes panel-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility anim-sheet {
+  animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@utility anim-left {
+  animation: panel-left 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@utility anim-right {
+  animation: panel-right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@utility anim-fade {
+  animation: fade-in 160ms ease-out;
 }

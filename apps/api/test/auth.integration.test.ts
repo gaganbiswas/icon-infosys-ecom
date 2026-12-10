@@ -39,7 +39,7 @@ const PASSWORD = "correct horse battery";
 const account = {
   fullName: "Anne-Marie O'Brien",
   email: "anne@example.com",
-  phone: "07911 123456",
+  phone: "98765 43210",
   password: PASSWORD,
 };
 
@@ -137,7 +137,7 @@ describe("POST /v1/auth/register", () => {
     const user = await dbs.app.user.findUniqueOrThrow({ where: { email: "anne@example.com" } });
     expect(user).toMatchObject({
       fullName: "Anne-Marie O'Brien",
-      phone: "+447911123456",
+      phone: "+919876543210",
       status: "ACTIVE",
       emailVerifiedAt: null,
     });

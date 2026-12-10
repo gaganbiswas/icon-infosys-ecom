@@ -41,7 +41,7 @@ export type AttributeRow = CatalogSnapshot["attributes"][number];
 export type BrandRow = CatalogSnapshot["brands"][number];
 
 const byPositionThenName = (a: CategoryRow, b: CategoryRow) =>
-  a.position - b.position || a.name.localeCompare(b.name, "en-GB");
+  a.position - b.position || a.name.localeCompare(b.name, "en-IN");
 
 export class CatalogIndex {
   private readonly categories = new Map<string, CategoryRow>();
@@ -177,11 +177,11 @@ export class CatalogIndex {
   }
 
   brands(): BrandRow[] {
-    return [...this.brandSlugs.values()].sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
+    return [...this.brandSlugs.values()].sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
   }
 }
 
-const NUMBER_FORMAT = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+const NUMBER_FORMAT = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
 
 /** How a spec value reads to people: "16 GB", "Yes", "Windows 11 Home". */
 export function formatSpecValue(value: SpecValue, unit: string | null): string {

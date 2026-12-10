@@ -30,6 +30,7 @@ export interface FindParams {
   minPrice?: number;
   maxPrice?: number;
   inStock?: boolean;
+  onSale?: boolean;
   /** Filters on spec values (product specs or any sellable variant's options). */
   specs: readonly SpecFilterValues[];
   /** Spec keys to count values for. */

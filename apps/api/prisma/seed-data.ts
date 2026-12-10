@@ -1,6 +1,6 @@
 /**
  * Development demo data (CLAUDE.md §4 `npm run db:seed`). Never loaded in production.
- * Prices are illustrative, in pence, VAT included. Shipping zones, couriers and the returns window
+ * Prices are illustrative, in paise (₹1 = 100 paise), GST included. Couriers and the returns window
  * are still open decisions (§13): these values exist only so the storefront has something to show.
  */
 import type {
@@ -77,9 +77,10 @@ export interface SeedCoupon {
 }
 
 export const TAX_CLASSES: SeedTaxClass[] = [
-  { code: "STANDARD", name: "Standard rate (20%)", rateBasisPoints: 2000 },
-  { code: "REDUCED", name: "Reduced rate (5%)", rateBasisPoints: 500 },
-  { code: "ZERO", name: "Zero rate (0%)", rateBasisPoints: 0 },
+  // GST slabs after the September 2025 reform; computers, parts and software are 18 %.
+  { code: "GST_18", name: "GST 18%", rateBasisPoints: 1800 },
+  { code: "GST_5", name: "GST 5%", rateBasisPoints: 500 },
+  { code: "GST_0", name: "Nil rated (0%)", rateBasisPoints: 0 },
 ];
 
 export const CATEGORIES: SeedCategory[] = [
@@ -218,7 +219,7 @@ export const PRODUCTS: SeedProduct[] = [
     category: "gaming-laptops",
     brand: "Lenovo",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "16-inch gaming laptop with RTX 4070 graphics and a 165 Hz display.",
     description:
       "A 16-inch gaming laptop with an Intel Core i7 processor, NVIDIA GeForce RTX 4070 graphics and a fast 165 Hz WQXGA display.",
@@ -232,7 +233,7 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "LEN-LEG5-16-512",
         name: "16 GB RAM / 512 GB SSD",
-        priceMinor: 119_900,
+        priceMinor: 12_499_000,
         stock: 8,
         weightGrams: 2_500,
         options: { ram_gb: 16, storage_gb: 512 },
@@ -240,8 +241,8 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "LEN-LEG5-32-1TB",
         name: "32 GB RAM / 1 TB SSD",
-        priceMinor: 144_900,
-        compareAtPriceMinor: 154_900,
+        priceMinor: 14_999_000,
+        compareAtPriceMinor: 16_499_000,
         stock: 3,
         weightGrams: 2_500,
         options: { ram_gb: 32, storage_gb: 1_000 },
@@ -254,7 +255,7 @@ export const PRODUCTS: SeedProduct[] = [
     category: "ultrabooks",
     brand: "Dell",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "Compact 13.4-inch ultrabook with all-day battery life.",
     description:
       "A thin and light 13.4-inch laptop with an Intel Core Ultra processor and a bright FHD+ display.",
@@ -268,7 +269,7 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "DEL-XPS13-16-512",
         name: "16 GB RAM / 512 GB SSD",
-        priceMinor: 109_900,
+        priceMinor: 11_999_000,
         stock: 6,
         weightGrams: 1_200,
         options: { ram_gb: 16, storage_gb: 512 },
@@ -281,7 +282,7 @@ export const PRODUCTS: SeedProduct[] = [
     category: "business-laptops",
     brand: "HP",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "14-inch business laptop with Windows 11 Pro.",
     description:
       "A durable 14-inch business laptop with enterprise security features and Windows 11 Pro.",
@@ -295,7 +296,7 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "HP-EB840-16-512",
         name: "16 GB RAM / 512 GB SSD",
-        priceMinor: 99_900,
+        priceMinor: 10_499_000,
         stock: 0,
         weightGrams: 1_400,
         options: { ram_gb: 16, storage_gb: 512 },
@@ -308,13 +309,13 @@ export const PRODUCTS: SeedProduct[] = [
     category: "cpus",
     brand: "AMD",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "8-core AM5 gaming processor with 3D V-Cache.",
     description:
       "An 8-core, 16-thread desktop processor for the AM5 socket with AMD 3D V-Cache technology.",
     specs: { cores: 8, threads: 16, boost_clock_ghz: 5, socket: "AM5" },
     variants: [
-      { sku: "AMD-R7-7800X3D", name: "Boxed", priceMinor: 33_999, stock: 12, weightGrams: 400 },
+      { sku: "AMD-R7-7800X3D", name: "Boxed", priceMinor: 3_699_900, stock: 12, weightGrams: 400 },
     ],
   },
   {
@@ -323,13 +324,13 @@ export const PRODUCTS: SeedProduct[] = [
     category: "cpus",
     brand: "Intel",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "20-core LGA1700 desktop processor, unlocked.",
     description:
       "A 20-core (8 performance + 12 efficient) unlocked desktop processor for the LGA1700 socket.",
     specs: { cores: 20, threads: 28, boost_clock_ghz: 5.6, socket: "LGA1700" },
     variants: [
-      { sku: "INT-I7-14700K", name: "Boxed", priceMinor: 37_999, stock: 1, weightGrams: 400 },
+      { sku: "INT-I7-14700K", name: "Boxed", priceMinor: 3_949_900, stock: 1, weightGrams: 400 },
     ],
   },
   {
@@ -338,7 +339,7 @@ export const PRODUCTS: SeedProduct[] = [
     category: "gpus",
     brand: "ASUS",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "16 GB graphics card for high-refresh 1440p gaming.",
     description:
       "A triple-fan graphics card based on the NVIDIA GeForce RTX 4070 Ti SUPER with 16 GB of GDDR6X memory.",
@@ -347,8 +348,8 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "ASU-TUF-4070TIS-16G",
         name: "16 GB GDDR6X",
-        priceMinor: 79_999,
-        compareAtPriceMinor: 84_999,
+        priceMinor: 8_499_900,
+        compareAtPriceMinor: 9_299_900,
         stock: 4,
         weightGrams: 1_800,
       },
@@ -360,7 +361,7 @@ export const PRODUCTS: SeedProduct[] = [
     category: "memory",
     brand: "Corsair",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "Dual-channel DDR5 desktop memory kit.",
     description: "A two-module DDR5 desktop memory kit with an aluminium heat spreader.",
     specs: { memory_type: "DDR5", speed_mts: 6000 },
@@ -368,7 +369,7 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "COR-VEN-D5-32-6000",
         name: "32 GB (2 × 16 GB)",
-        priceMinor: 10_999,
+        priceMinor: 1_099_900,
         stock: 20,
         weightGrams: 100,
         options: { capacity_gb: 32 },
@@ -376,7 +377,7 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "COR-VEN-D5-64-6000",
         name: "64 GB (2 × 32 GB)",
-        priceMinor: 19_999,
+        priceMinor: 2_099_900,
         stock: 9,
         weightGrams: 100,
         options: { capacity_gb: 64 },
@@ -389,7 +390,7 @@ export const PRODUCTS: SeedProduct[] = [
     category: "storage",
     brand: "Samsung",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "PCIe 4.0 M.2 SSD with up to 7,450 MB/s reads.",
     description: "A PCIe 4.0 NVMe M.2 solid-state drive for desktops, laptops and PlayStation 5.",
     specs: { interface: "NVMe PCIe 4.0" },
@@ -397,7 +398,7 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "SAM-990PRO-1TB",
         name: "1 TB",
-        priceMinor: 10_999,
+        priceMinor: 1_049_900,
         stock: 15,
         weightGrams: 50,
         options: { capacity_gb: 1_000 },
@@ -405,7 +406,7 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "SAM-990PRO-2TB",
         name: "2 TB",
-        priceMinor: 17_999,
+        priceMinor: 1_799_900,
         stock: 7,
         weightGrams: 50,
         options: { capacity_gb: 2_000 },
@@ -413,7 +414,7 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "SAM-990PRO-4TB",
         name: "4 TB",
-        priceMinor: 32_999,
+        priceMinor: 3_499_900,
         stock: 0,
         weightGrams: 50,
         options: { capacity_gb: 4_000 },
@@ -426,7 +427,7 @@ export const PRODUCTS: SeedProduct[] = [
     category: "mice",
     brand: "Logitech",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "Quiet-click ergonomic wireless mouse.",
     description:
       "An ergonomic wireless mouse with quiet clicks, an 8K DPI sensor and MagSpeed scrolling.",
@@ -435,7 +436,7 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "LOG-MXM3S-GRAPHITE",
         name: "Graphite",
-        priceMinor: 8_999,
+        priceMinor: 999_500,
         stock: 25,
         weightGrams: 300,
         options: { colour: "Graphite" },
@@ -443,7 +444,7 @@ export const PRODUCTS: SeedProduct[] = [
       {
         sku: "LOG-MXM3S-PALEGREY",
         name: "Pale Grey",
-        priceMinor: 8_999,
+        priceMinor: 999_500,
         stock: 10,
         weightGrams: 300,
         options: { colour: "Pale Grey" },
@@ -456,15 +457,15 @@ export const PRODUCTS: SeedProduct[] = [
     category: "keyboards",
     brand: "Logitech",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
-    shortDescription: "Backlit wireless keyboard with UK layout.",
-    description: "A full-size wireless keyboard with smart backlighting and a UK layout.",
+    taxClass: "GST_18",
+    shortDescription: "Backlit wireless keyboard with US English layout.",
+    description: "A full-size wireless keyboard with smart backlighting and a US English layout.",
     specs: {},
     variants: [
       {
-        sku: "LOG-MXKEYS-S-UK",
-        name: "UK layout",
-        priceMinor: 10_999,
+        sku: "LOG-MXKEYS-S-US",
+        name: "US English layout",
+        priceMinor: 1_199_500,
         stock: 14,
         weightGrams: 900,
       },
@@ -476,13 +477,19 @@ export const PRODUCTS: SeedProduct[] = [
     category: "monitors",
     brand: "Dell",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "27-inch 4K IPS monitor with USB-C hub.",
     description:
       "A 27-inch 4K IPS monitor with factory colour calibration and a USB-C hub with 90 W charging.",
     specs: { screen_inches: 27, resolution: "3840x2160", refresh_hz: 60 },
     variants: [
-      { sku: "DEL-U2723QE", name: "27-inch 4K", priceMinor: 52_999, stock: 5, weightGrams: 9_000 },
+      {
+        sku: "DEL-U2723QE",
+        name: "27-inch 4K",
+        priceMinor: 5_499_900,
+        stock: 5,
+        weightGrams: 9_000,
+      },
     ],
   },
   {
@@ -491,12 +498,18 @@ export const PRODUCTS: SeedProduct[] = [
     category: "networking",
     brand: "TP-Link",
     type: "PHYSICAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "Dual-band AX3000 Wi-Fi 6 router.",
     description: "A dual-band AX3000 Wi-Fi 6 router with four gigabit LAN ports.",
     specs: {},
     variants: [
-      { sku: "TPL-ARCHER-AX55", name: "AX3000", priceMinor: 7_999, stock: 18, weightGrams: 1_000 },
+      {
+        sku: "TPL-ARCHER-AX55",
+        name: "AX3000",
+        priceMinor: 699_900,
+        stock: 18,
+        weightGrams: 1_000,
+      },
     ],
   },
   // Digital products: stock = available license keys (§15.3). Keys are uploaded through the admin
@@ -507,11 +520,13 @@ export const PRODUCTS: SeedProduct[] = [
     category: "operating-systems",
     brand: "Microsoft",
     type: "DIGITAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "Digital licence key, delivered by email.",
     description: "A Windows 11 Home licence for one PC, delivered as a digital key after payment.",
     specs: {},
-    variants: [{ sku: "MS-WIN11-HOME-ESD", name: "Digital licence", priceMinor: 11_999, stock: 0 }],
+    variants: [
+      { sku: "MS-WIN11-HOME-ESD", name: "Digital licence", priceMinor: 1_499_900, stock: 0 },
+    ],
   },
   {
     slug: "microsoft-365-personal",
@@ -519,12 +534,12 @@ export const PRODUCTS: SeedProduct[] = [
     category: "productivity-software",
     brand: "Microsoft",
     type: "DIGITAL",
-    taxClass: "STANDARD",
+    taxClass: "GST_18",
     shortDescription: "12-month subscription for one person.",
     description:
       "Word, Excel, PowerPoint, Outlook and 1 TB of OneDrive storage for one person for 12 months.",
     specs: {},
-    variants: [{ sku: "MS-365-PERSONAL-12M", name: "12 months", priceMinor: 7_999, stock: 0 }],
+    variants: [{ sku: "MS-365-PERSONAL-12M", name: "12 months", priceMinor: 489_900, stock: 0 }],
   },
 ];
 
@@ -532,23 +547,23 @@ export const SHIPPING_METHODS: SeedShippingMethod[] = [
   {
     code: "STANDARD",
     name: "Standard delivery",
-    description: "3–5 working days. Free on orders over £50.",
+    description: "3–7 working days. Free on orders over ₹2,999.",
     type: "FLAT_RATE",
-    priceMinor: 499,
-    freeOverMinor: 5_000,
-    countryCodes: ["GB"],
+    priceMinor: 9_900,
+    freeOverMinor: 299_900,
+    countryCodes: ["IN"],
     estimatedDaysMin: 3,
-    estimatedDaysMax: 5,
+    estimatedDaysMax: 7,
   },
   {
     code: "EXPRESS",
-    name: "Next working day",
-    description: "Order by 2pm for next working day delivery.",
+    name: "Express delivery",
+    description: "1–3 working days to most cities.",
     type: "FLAT_RATE",
-    priceMinor: 999,
-    countryCodes: ["GB"],
+    priceMinor: 24_900,
+    countryCodes: ["IN"],
     estimatedDaysMin: 1,
-    estimatedDaysMax: 1,
+    estimatedDaysMax: 3,
   },
   {
     code: "HEAVY",
@@ -556,13 +571,13 @@ export const SHIPPING_METHODS: SeedShippingMethod[] = [
     description: "Priced by parcel weight.",
     type: "WEIGHT_BASED",
     priceMinor: 0,
-    countryCodes: ["GB"],
-    estimatedDaysMin: 3,
-    estimatedDaysMax: 7,
+    countryCodes: ["IN"],
+    estimatedDaysMin: 4,
+    estimatedDaysMax: 8,
     rateBands: [
-      { maxWeightGrams: 5_000, priceMinor: 999 },
-      { maxWeightGrams: 15_000, priceMinor: 1_999 },
-      { maxWeightGrams: 30_000, priceMinor: 2_999 },
+      { maxWeightGrams: 5_000, priceMinor: 19_900 },
+      { maxWeightGrams: 15_000, priceMinor: 39_900 },
+      { maxWeightGrams: 30_000, priceMinor: 69_900 },
     ],
   },
   {
@@ -571,17 +586,17 @@ export const SHIPPING_METHODS: SeedShippingMethod[] = [
     description: "Collect from our store, usually ready the next working day.",
     type: "CLICK_AND_COLLECT",
     priceMinor: 0,
-    countryCodes: ["GB"],
+    countryCodes: ["IN"],
   },
 ];
 
 export const COUPONS: SeedCoupon[] = [
   {
     code: "WELCOME10",
-    description: "10% off a first order over £50.",
+    description: "10% off a first order over ₹2,999.",
     type: "PERCENTAGE",
     value: 1_000,
-    minSpendMinor: 5_000,
+    minSpendMinor: 299_900,
     maxUsesPerUser: 1,
   },
 ];
@@ -596,5 +611,7 @@ export const CMS_PAGES = [
 
 export const SETTINGS: Record<string, unknown> = {
   "checkout.reservation_minutes": 15,
-  "store.default_currency": "GBP",
+  "store.default_currency": "INR",
+  // GST place of supply: CGST + SGST within this state, IGST to every other state (ISO 3166-2).
+  "tax.registered_state": "IN-WB",
 };

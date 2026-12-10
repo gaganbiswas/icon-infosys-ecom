@@ -3,11 +3,12 @@
  * with their own clients and `app.inject()` (CLAUDE.md §8).
  */
 import Fastify, { LogController } from "fastify";
-import type { FastifyBaseLogger, FastifyInstance } from "fastify";
+import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import type { Config } from "./config.ts";
 import type { BreachedPasswordChecker } from "./lib/breached-passwords.ts";
 import { redisJsonCache } from "./lib/cache.ts";
+import { serviceUnavailable } from "./lib/errors.ts";
 import type { ObjectStorage } from "./lib/storage.ts";
 import { requestIdFrom } from "./logger.ts";
 import { createAuthRepo } from "./modules/auth/repo.ts";
@@ -16,17 +17,28 @@ import { createAuthService } from "./modules/auth/service.ts";
 import type { AuthServiceDeps } from "./modules/auth/service.ts";
 import { SessionStore } from "./modules/auth/sessions.ts";
 import { LoginThrottle, SendLimiter } from "./modules/auth/throttle.ts";
+import { createCartRepo } from "./modules/cart/repo.ts";
+import { cartRoutes } from "./modules/cart/routes.ts";
+import { createCartService } from "./modules/cart/service.ts";
 import { createCatalogRepo } from "./modules/catalog/repo.ts";
 import { catalogRoutes } from "./modules/catalog/routes.ts";
 import { createCatalogService } from "./modules/catalog/service.ts";
+import { createContentRepo } from "./modules/content/repo.ts";
+import { contentRoutes } from "./modules/content/routes.ts";
+import { createContentService } from "./modules/content/service.ts";
 import { healthRoutes } from "./modules/health/routes.ts";
 import type { EmailQueue } from "./modules/notifications/queue.ts";
 import { postgresSearchEngine } from "./modules/search/postgres-engine.ts";
 import { searchRoutes } from "./modules/search/routes.ts";
 import { createSearchService } from "./modules/search/service.ts";
+import { createReviewRepo } from "./modules/reviews/repo.ts";
+import { createReviewService } from "./modules/reviews/service.ts";
+import { createWishlistRepo } from "./modules/wishlist/repo.ts";
+import { wishlistRoutes } from "./modules/wishlist/routes.ts";
+import { createWishlistService } from "./modules/wishlist/service.ts";
 import { closeCache } from "./plugins/clients.ts";
 import type { Cache, Database } from "./plugins/clients.ts";
-import { registerCookies } from "./plugins/cookies.ts";
+import { readSessionToken, registerCookies } from "./plugins/cookies.ts";
 import { registerCsrf } from "./plugins/csrf.ts";
 import { registerDocs } from "./plugins/docs.ts";
 import { registerErrorHandling } from "./plugins/error-handler.ts";
@@ -103,7 +115,7 @@ export async function buildApp({
   await registerSecurity(app, config);
   await registerCookies(app, config.secrets.session);
   await registerCsrf(app, config.secrets.csrf);
-  await registerRateLimit(app, cache);
+  await registerRateLimit(app, cache, config.secrets.internalApi);
   await registerDocs(app, config.docsEnabled);
 
   await app.register(healthRoutes, {
@@ -137,8 +149,34 @@ export async function buildApp({
     cache: redisJsonCache(cache, "catalog", app.log),
     currency: config.defaultCurrency,
   });
-  await app.register(catalogRoutes, { prefix: "/v1/catalog", catalog, search });
+  const reviews = createReviewService({ repo: createReviewRepo(db), catalog });
+  await app.register(catalogRoutes, { prefix: "/v1/catalog", catalog, search, reviews });
   await app.register(searchRoutes, { prefix: "/v1/search", search });
+
+  const content = createContentService({
+    repo: createContentRepo(db),
+    catalog,
+    cache: redisJsonCache(cache, "content", app.log),
+    media: storage,
+    allowedLinkHosts: [new URL(config.urls.storefront).hostname],
+  });
+  await app.register(contentRoutes, { prefix: "/v1/content", content });
+
+  /**
+   * The signed-in customer, if any. Guests need no Redis; a session cookie cannot be checked
+   * without it, so that fails closed (§15.4) rather than treating the customer as a guest.
+   */
+  const currentUserId = async (request: FastifyRequest): Promise<string | null> => {
+    const sid = readSessionToken(request);
+    if (sid === undefined) return null;
+    if (cache.status !== "ready") throw serviceUnavailable();
+    return (await auth.authenticate(sid))?.user.id ?? null;
+  };
+  const commerce = { catalog, media: storage, currency: config.defaultCurrency };
+  const cart = createCartService({ repo: createCartRepo(db), ...commerce });
+  await app.register(cartRoutes, { prefix: "/v1/cart", cart, currentUserId });
+  const wishlist = createWishlistService({ repo: createWishlistRepo(db), ...commerce });
+  await app.register(wishlistRoutes, { prefix: "/v1/wishlist", wishlist, currentUserId });
   if (config.storage.driver === "local") await registerMedia(app, config.storage.dir);
 
   return app;

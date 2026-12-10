@@ -8,6 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: BRAND.name,
     short_name: BRAND.shortName,
     start_url: "/",
+    lang: "en-IN",
     display: "standalone",
     background_color: "#ffffff",
     theme_color: brand.themeColor,

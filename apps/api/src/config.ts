@@ -47,6 +47,11 @@ const schema = z
 
     SESSION_SECRET: secret,
     CSRF_SECRET: secret,
+    /**
+     * Shared with the storefront's server, which renders every customer's pages from one IP:
+     * requests carrying it skip the per-IP limit. Required in production.
+     */
+    INTERNAL_API_TOKEN: optionalNonEmpty.pipe(secret.optional()),
     ENCRYPTION_KEY: z
       .string()
       .trim()
@@ -95,8 +100,8 @@ const schema = z
     DEFAULT_CURRENCY: z
       .string()
       .trim()
-      .regex(/^[A-Z]{3}$/, "must be an ISO 4217 code such as GBP")
-      .default("GBP"),
+      .regex(/^[A-Z]{3}$/, "must be an ISO 4217 code such as INR")
+      .default("INR"),
     SENTRY_DSN: optionalNonEmpty,
     /** k-anonymity check of new passwords against Have I Been Pwned (§5.1). Off only outside production. */
     PASSWORD_BREACH_CHECK: z.enum(["hibp", "off"]).default("hibp"),
@@ -131,6 +136,16 @@ const schema = z
         "when STORAGE_DRIVER is s3",
       );
     }
+    if (
+      env.INTERNAL_API_TOKEN !== undefined &&
+      [env.SESSION_SECRET, env.CSRF_SECRET].includes(env.INTERNAL_API_TOKEN)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["INTERNAL_API_TOKEN"],
+        message: "must differ from SESSION_SECRET and CSRF_SECRET",
+      });
+    }
     if (env.SESSION_SECRET === env.CSRF_SECRET) {
       ctx.addIssue({
         code: "custom",
@@ -157,8 +172,10 @@ const schema = z
         message: "must use https origins in production",
       });
     }
-    for (const key of ["SESSION_SECRET", "CSRF_SECRET"] as const) {
-      if (PLACEHOLDER.test(env[key]))
+    requireKeys(["INTERNAL_API_TOKEN"], "in production");
+    for (const key of ["SESSION_SECRET", "CSRF_SECRET", "INTERNAL_API_TOKEN"] as const) {
+      const value = env[key];
+      if (value !== undefined && PLACEHOLDER.test(value))
         ctx.addIssue({
           code: "custom",
           path: [key],
@@ -195,13 +212,13 @@ export interface Config {
   corsOrigins: readonly string[];
   urls: { storefront: string; admin: string; api: string };
   /** SESSION_SECRET signs cookies; CSRF_SECRET keys the CSRF token HMAC. */
-  secrets: { session: string; csrf: string };
+  secrets: { session: string; csrf: string; internalApi?: string };
   smtp: { host: string; port: number; user?: string; pass?: string; from: string };
   passwordBreachCheck: Env["PASSWORD_BREACH_CHECK"];
   /** OpenAPI document at /v1/docs/openapi.json; never served in production (§8). */
   docsEnabled: boolean;
   storage: StorageConfig;
-  /** ISO 4217, e.g. GBP (§5.6). */
+  /** ISO 4217, e.g. INR (§5.6). */
   defaultCurrency: string;
 }
 
@@ -284,7 +301,11 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     redisUrl: env.REDIS_URL,
     corsOrigins: env.CORS_ORIGINS,
     urls: { storefront: env.STOREFRONT_URL, admin: env.ADMIN_URL, api: env.API_URL },
-    secrets: { session: env.SESSION_SECRET, csrf: env.CSRF_SECRET },
+    secrets: {
+      session: env.SESSION_SECRET,
+      csrf: env.CSRF_SECRET,
+      ...(env.INTERNAL_API_TOKEN === undefined ? {} : { internalApi: env.INTERNAL_API_TOKEN }),
+    },
     smtp: {
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,

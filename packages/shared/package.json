@@ -5,9 +5,12 @@
   "description": "Zod schemas, DTO types, enums and helpers shared by the API and front-ends",
   "type": "module",
   "exports": {
-    "./brand": "./src/brand.ts",
     "./auth": "./src/auth.ts",
+    "./brand": "./src/brand.ts",
+    "./cart": "./src/cart.ts",
     "./catalog": "./src/catalog.ts",
+    "./content": "./src/content.ts",
+    "./money": "./src/money.ts",
     "./text": "./src/text.ts"
   },
   "scripts": {

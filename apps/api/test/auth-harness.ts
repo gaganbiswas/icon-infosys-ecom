@@ -149,14 +149,30 @@ export class Browser {
     return this.send("GET", url, options);
   }
 
-  async post(url: string, options: RequestOptions = {}): Promise<LightMyRequestResponse> {
+  post(url: string, options: RequestOptions = {}): Promise<LightMyRequestResponse> {
+    return this.write("POST", url, options);
+  }
+
+  put(url: string, options: RequestOptions = {}): Promise<LightMyRequestResponse> {
+    return this.write("PUT", url, options);
+  }
+
+  delete(url: string, options: RequestOptions = {}): Promise<LightMyRequestResponse> {
+    return this.write("DELETE", url, options);
+  }
+
+  private async write(
+    method: "POST" | "PUT" | "DELETE",
+    url: string,
+    options: RequestOptions,
+  ): Promise<LightMyRequestResponse> {
     const headers = { ...options.headers };
     if (options.csrf ?? true) headers["x-csrf-token"] = await this.csrfToken();
-    return this.send("POST", url, { ...options, headers });
+    return this.send(method, url, { ...options, headers });
   }
 
   private async send(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PUT" | "DELETE",
     url: string,
     options: RequestOptions,
   ): Promise<LightMyRequestResponse> {

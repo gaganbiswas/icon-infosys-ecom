@@ -11,17 +11,21 @@ import {
   productDetailSchema,
   productListQuerySchema,
   productPageSchema,
+  reviewListQuerySchema,
+  reviewPageSchema,
   slugParamsSchema,
 } from "@icon/shared/catalog";
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { registerPublicCaching } from "../../plugins/public-cache.ts";
+import type { ReviewService } from "../reviews/service.ts";
 import type { SearchService } from "../search/service.ts";
 import type { CatalogService } from "./service.ts";
 
 export interface CatalogRoutesOptions {
   catalog: CatalogService;
   search: SearchService;
+  reviews: ReviewService;
 }
 
 export const catalogRoutes: FastifyPluginAsync<CatalogRoutesOptions> = async (
@@ -29,7 +33,7 @@ export const catalogRoutes: FastifyPluginAsync<CatalogRoutesOptions> = async (
   options,
 ) => {
   const app = instance.withTypeProvider<ZodTypeProvider>();
-  const { catalog, search } = options;
+  const { catalog, search, reviews } = options;
   await registerPublicCaching(instance);
   const tags = ["catalog"];
 
@@ -63,6 +67,19 @@ export const catalogRoutes: FastifyPluginAsync<CatalogRoutesOptions> = async (
       schema: { tags, params: slugParamsSchema, response: { 200: productDetailSchema } },
     },
     (request) => catalog.product(request.params.slug),
+  );
+
+  app.get(
+    "/products/:slug/reviews",
+    {
+      schema: {
+        tags,
+        params: slugParamsSchema,
+        querystring: reviewListQuerySchema,
+        response: { 200: reviewPageSchema },
+      },
+    },
+    (request) => reviews.list(request.params.slug, request.query),
   );
 
   app.get(

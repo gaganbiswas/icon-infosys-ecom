@@ -15,6 +15,8 @@ This file tells Claude how to build and maintain this project. Read it fully bef
 - **Software** (digital products, delivered as license keys and/or download links)
 - **Accessories** (keyboards, mice, monitors, headsets, cables, bags, networking)
 
+**Market: India.** Delivery within India only; prices in rupees (INR) including GST; the business is GST-registered in **West Bengal**; Indian English (`en-IN`) only; times shown in India Standard Time (`Asia/Kolkata`); personal data handled under India's Digital Personal Data Protection Act 2023 (DPDP). Customer copy says "cart", not "basket".
+
 The system has three deployable parts, all self-hosted on a single **VPS**:
 
 | App          | Purpose                                        | Example host        |
@@ -29,26 +31,26 @@ Data store: **PostgreSQL**. Cache / sessions / rate limits / job queue: **Redis*
 
 ## 2. Tech stack (do not change without asking)
 
-| Concern                    | Choice                                                                                                                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Language                   | TypeScript 6.0 everywhere, `strict: true` (stay below 6.1 until `typescript-eslint` supports newer versions)                                |
-| Runtime                    | Node.js 24 LTS                                                                                                                              |
-| Package manager / monorepo | npm workspaces + Turborepo                                                                                                                  |
-| API server                 | Fastify 5 (`@fastify/helmet`, `@fastify/cors`, `@fastify/rate-limit`, `@fastify/cookie`, `@fastify/csrf-protection`, `@fastify/multipart`)  |
-| ORM / migrations           | Prisma 7 stable, never `rc`/`dev` tags (PostgreSQL 16, `@prisma/adapter-pg`); raw SQL only via `Prisma.sql` tagged templates                |
-| Validation                 | Zod schemas shared between API and front-ends (`packages/shared`)                                                                           |
-| Storefront                 | Next.js 16 (App Router, SSR/ISR for SEO), React 19, Tailwind CSS v4                                                                         |
-| Admin panel                | React 19 SPA built with Vite + React Router + Tailwind CSS v4 + TanStack Table; static files served by Nginx on its own domain, no indexing |
-| Auth hashing               | Argon2id (`argon2` package)                                                                                                                 |
-| Sessions                   | Server-side sessions in Redis, referenced by an opaque, signed, `HttpOnly` cookie (no JWTs in localStorage)                                 |
-| Jobs / queues              | BullMQ on Redis (emails, image processing, payment reconciliation, stock release)                                                           |
-| Email                      | Nodemailer over SMTP (provider configurable via env); templates with React Email                                                            |
-| Images                     | `sharp` for resizing to WebP/AVIF; stored on local disk volume or S3-compatible storage (env-switchable)                                    |
-| Logging                    | `pino` (JSON), request IDs, PII redaction                                                                                                   |
-| Testing                    | Vitest (unit), Supertest/`fastify.inject` (API integration against a real Postgres in Docker), Playwright (E2E)                             |
-| Lint / format              | ESLint (typescript-eslint strict), Prettier, `eslint-plugin-security`                                                                       |
-| Deployment                 | Docker + Docker Compose, Nginx reverse proxy, Let's Encrypt (certbot)                                                                       |
-| CI                         | GitHub Actions: lint → typecheck → test → build → `npm audit` → image build                                                                 |
+| Concern                    | Choice                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language                   | TypeScript 6.0 everywhere, `strict: true` (stay below 6.1 until `typescript-eslint` supports newer versions)                                      |
+| Runtime                    | Node.js 24 LTS                                                                                                                                    |
+| Package manager / monorepo | npm workspaces + Turborepo                                                                                                                        |
+| API server                 | Fastify 5 (`@fastify/helmet`, `@fastify/cors`, `@fastify/rate-limit`, `@fastify/cookie`, `@fastify/csrf-protection`, `@fastify/multipart`)        |
+| ORM / migrations           | Prisma 7 stable, never `rc`/`dev` tags (PostgreSQL 16, `@prisma/adapter-pg`); raw SQL only via `Prisma.sql` tagged templates                      |
+| Validation                 | Zod schemas shared between API and front-ends (`packages/shared`)                                                                                 |
+| Storefront                 | Next.js 16 (App Router, server-rendered per request for SEO and nonce CSP; data cached in Next's data cache with tags), React 19, Tailwind CSS v4 |
+| Admin panel                | React 19 SPA built with Vite + React Router + Tailwind CSS v4 + TanStack Table; static files served by Nginx on its own domain, no indexing       |
+| Auth hashing               | Argon2id (`argon2` package)                                                                                                                       |
+| Sessions                   | Server-side sessions in Redis, referenced by an opaque, signed, `HttpOnly` cookie (no JWTs in localStorage)                                       |
+| Jobs / queues              | BullMQ on Redis (emails, image processing, payment reconciliation, stock release)                                                                 |
+| Email                      | Nodemailer over SMTP (provider configurable via env); templates with React Email                                                                  |
+| Images                     | `sharp` for resizing to WebP/AVIF; stored on local disk volume or S3-compatible storage (env-switchable)                                          |
+| Logging                    | `pino` (JSON), request IDs, PII redaction                                                                                                         |
+| Testing                    | Vitest (unit), Supertest/`fastify.inject` (API integration against a real Postgres in Docker), Playwright (E2E)                                   |
+| Lint / format              | ESLint (typescript-eslint strict), Prettier, `eslint-plugin-security`                                                                             |
+| Deployment                 | Docker + Docker Compose, Nginx reverse proxy, Let's Encrypt (certbot)                                                                             |
+| CI                         | GitHub Actions: lint → typecheck → test → build → `npm audit` → image build                                                                       |
 
 ---
 
@@ -112,19 +114,19 @@ Before saying a task is done, run `npm run lint && npm run typecheck && npm test
 
 - **Registration** requires: full name, email, phone number, password.
   - Email: normalised (trim, lowercase), unique.
-  - Phone: validated and stored in **E.164** using `libphonenumber-js`; unique.
+  - Phone: validated and stored in **E.164** using `libphonenumber-js`; unique. Numbers without `+` are read as Indian (+91); international numbers are accepted.
   - Password: min 10 chars, checked against a breached/common password list (k-anonymity HIBP check, fail open if service is unreachable), no arbitrary composition rules.
 - **Email verification** required before checkout (signed, single-use, 24h token, stored hashed).
 - **Login with email + password.** Generic error messages ("Invalid email or password"); no account enumeration on login, registration, or password reset.
 - **Password reset** via emailed single-use token (hashed in DB, 30 min expiry); invalidate all sessions on reset.
 - **Brute-force protection**: per-IP and per-account rate limits, progressive delay, temporary lockout, notify user by email on lockout.
 - **Sessions**: rotate session ID on login and privilege change; idle timeout 30 min (storefront, extendable with "remember me" to 30 days), absolute timeout; "log out of all devices".
-- Profile: edit name/phone (phone change requires re-verification), change password (requires current password), delete account (GDPR, anonymise orders rather than hard-delete).
+- Profile: edit name/phone (phone change requires re-verification), change password (requires current password), delete account (DPDP right to erasure; anonymise orders rather than hard-delete).
 
 ### 5.2 Customer addresses & billing (`addresses`)
 
 - Customers can add, edit, delete and set default **billing** and **shipping** addresses.
-- UK-first address format but support international; postcode validation per country.
+- Indian addresses only (country `IN`): name, phone, address lines, city, **state/union territory** (required: it decides CGST+SGST vs IGST), and a 6-digit **PIN code** (first digit 1–9).
 - Billing details never store card or bank credentials — those stay with the payment provider.
 
 ### 5.3 Catalogue (`catalog`)
@@ -158,15 +160,15 @@ Before saying a task is done, run `npm run lint && npm run typecheck && npm test
 
 ### 5.6 Pricing, tax, shipping, promotions (`pricing`, `shipping`, `promotions`)
 
-- All money stored as **integer minor units** (pence) with a currency code; never floats. Default currency GBP.
-- VAT handled per product tax class (standard 20%, zero-rated, etc.); prices displayed inc. VAT; VAT breakdown on invoices.
+- All money stored as **integer minor units** (paise) with a currency code; never floats. Default currency INR, displayed with Indian digit grouping (`₹1,24,990`).
+- GST handled per product tax class (18% for computers, parts and software; other slabs configurable); prices displayed inc. GST. Place of supply is the shipping state (billing state for digital-only orders): **CGST + SGST** (half each) when it is West Bengal, **IGST** otherwise. Tax invoices show the store's GSTIN, HSN/SAC codes, taxable value and the CGST/SGST or IGST split per line.
 - Shipping methods with rules (flat, weight-based, free over threshold, click & collect). Digital-only orders skip shipping.
 - Coupons: percentage/fixed, min spend, per-user and global usage limits, date window, category/product scope. Validate server-side at checkout.
 
 ### 5.7 Checkout & payments (`checkout`, `payments`)
 
 - Checkout flow: cart review → address (billing + shipping) → shipping method → review → pay.
-- **Payment via a bank-based API** (Open Banking "pay by bank" / bank payment gateway). The concrete provider is configurable. Implement a `PaymentProvider` interface:
+- **Payment via an Indian bank-based payment gateway** (UPI, netbanking; cards only if the chosen gateway handles them entirely on its side). The concrete provider (e.g. Razorpay, Cashfree, PayU) is configurable and still to be chosen (§13). Implement a `PaymentProvider` interface:
   ```ts
   interface PaymentProvider {
     createPayment(
@@ -177,7 +179,7 @@ Before saying a task is done, run `npm run lint && npm run typecheck && npm test
     refund(input: RefundInput): Promise<RefundResult>;
   }
   ```
-  Provide one real adapter (the chosen bank/Open Banking provider) and a `MockBankProvider` for dev/tests.
+  Provide one real adapter (the chosen gateway) and a `MockBankProvider` for dev/tests.
 - Rules:
   - Order is created as `PENDING_PAYMENT` with an **idempotency key** before redirecting to the bank.
   - Stock is **reserved** for 15 minutes; a BullMQ job releases expired reservations.
@@ -201,7 +203,7 @@ Before saying a task is done, run `npm run lint && npm run typecheck && npm test
 - Admins can **create, edit, reorder, schedule (start/end date) and enable/disable posters** (homepage hero carousel, category banners, promo strips).
 - Each poster: desktop image, mobile image, alt text, headline, sub-text, CTA label + link (internal paths or allow-listed domains only), placement, priority.
 - Uploads: accept only JPEG/PNG/WebP, verify by magic bytes (not extension), max 5 MB, strip EXIF, re-encode with `sharp` to responsive WebP/AVIF sizes, random file names.
-- Storefront fetches active posters via ISR with on-demand revalidation triggered by admin changes.
+- Storefront fetches active posters through Next's data cache (tagged), with on-demand revalidation (`revalidateTag`) triggered by admin changes. Pages render per request because of the nonce CSP (§7).
 - Simple CMS pages (About, Delivery, Returns, Privacy, Terms) with sanitised rich text (`sanitize-html` allow-list).
 
 ### 5.10 Notifications (`notifications`)
@@ -230,9 +232,9 @@ Hosted on its own subdomain, its own session cookie, `X-Robots-Tag: noindex`, op
 
 - **Mobile-first** (full rules in §17), modern, fast, accessible (WCAG 2.2 AA): keyboard navigation, focus states, labelled forms, contrast.
 - Pages: home (posters, featured, deals, categories), category listing with facets, search results, product detail (gallery, specs table, variants, stock, reviews, related), compare, cart, checkout, account area (profile, addresses, orders, wishlist, licenses), CMS pages, 404/500.
-- SEO: SSR/ISR, canonical URLs, `sitemap.xml`, `robots.txt`, Open Graph, JSON-LD (`Product`, `Offer`, `BreadcrumbList`, `Organization`).
+- SEO: server rendering, canonical URLs, `sitemap.xml`, `robots.txt`, Open Graph, JSON-LD (`Product`, `Offer`, `BreadcrumbList`, `Organization`).
 - Performance budget: LCP < 2.5 s, CLS < 0.1, INP < 200 ms on 4G mid-range mobile; use `next/image`, lazy loading, code splitting.
-- Cookie consent banner (UK GDPR/PECR); no non-essential cookies before consent.
+- Consent banner (DPDP Act 2023): clear notice, consent as easy to refuse as to give, withdrawable from the footer; no non-essential cookies or device storage before consent.
 
 ---
 
@@ -256,7 +258,7 @@ Target **OWASP ASVS Level 2** and the **OWASP Top 10**.
 
 - Validate every request body, query, param and header with Zod at the route boundary; reject unknown fields (`.strict()`).
 - Prisma / parameterised queries only. Never build SQL with string concatenation.
-- React auto-escaping only; `dangerouslySetInnerHTML` allowed solely for sanitised CMS HTML.
+- React auto-escaping only; `dangerouslySetInnerHTML` allowed solely for sanitised CMS HTML and for JSON-LD through the storefront's single `JsonLd` component (escaped by `serializeJsonLd`).
 - Centralised error handler: generic messages to clients, details only in logs; no stack traces in production responses.
 
 **Authentication & sessions**
@@ -287,7 +289,7 @@ Target **OWASP ASVS Level 2** and the **OWASP Top 10**.
 - Encrypt license keys and payment provider tokens at rest (AES-256-GCM with key rotation support).
 - Redact PII (email, phone, address, tokens, cookies, auth headers) in logs.
 - Never store card numbers or bank credentials.
-- UK GDPR: privacy policy, data export for users, account deletion/anonymisation, data retention policy for logs (90 days).
+- DPDP Act 2023: privacy notice, consent records, data access for users, account deletion/anonymisation, grievance contact, breach notification process, data retention policy for logs (90 days).
 
 **Supply chain**
 
@@ -356,17 +358,19 @@ TEST_REDIS_URL                 # integration tests only; Redis database index ot
 SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD           # dev seed only
 REDIS_URL
 SESSION_SECRET, CSRF_SECRET
+INTERNAL_API_TOKEN             # shared by API and storefront server; exempts SSR from per-IP limit
 ENCRYPTION_KEY                 # 32-byte base64 for AES-256-GCM
 STOREFRONT_URL, ADMIN_URL, API_URL
+API_INTERNAL_URL               # optional: how the storefront server reaches the API (e.g. Docker)
 CORS_ORIGINS
 SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM
-PAYMENT_PROVIDER               # e.g. mock | <bank provider>
+PAYMENT_PROVIDER               # e.g. mock | <Indian payment gateway>
 PAYMENT_API_BASE_URL, PAYMENT_CLIENT_ID, PAYMENT_CLIENT_SECRET, PAYMENT_WEBHOOK_SECRET
 STORAGE_DRIVER                 # local | s3
 MEDIA_DIR                      # local driver: media directory (public/ served, private/ never)
 MEDIA_BASE_URL                 # public URL of media; defaults to API_URL/media for local, required for s3
 S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY, S3_FORCE_PATH_STYLE
-DEFAULT_CURRENCY=GBP
+DEFAULT_CURRENCY=INR
 SENTRY_DSN                     # optional
 PASSWORD_BREACH_CHECK          # hibp (default) | off (never in production)
 ```
@@ -383,7 +387,7 @@ Work through these in order; each milestone ends with passing lint, typecheck an
 4. **Catalogue & search** — categories, brands, attributes, products, variants, images, full-text + trigram search, facets.
 5. **Storefront core** — home, listing, product detail, search UI, compare, cart, wishlist.
 6. **Account area** — profile, addresses/billing, order history.
-7. **Checkout & payments** — pricing/tax/shipping/coupons, `PaymentProvider` interface, `MockBankProvider`, real bank adapter, webhooks, reservations, reconciliation, invoices, digital delivery.
+7. **Checkout & payments** — pricing/tax/shipping/coupons, `PaymentProvider` interface, `MockBankProvider`, real payment gateway adapter, webhooks, reservations, reconciliation, invoices, digital delivery.
 8. **Admin panel** — admin auth + TOTP, RBAC, dashboard, orders, customers, catalogue, inventory, posters/CMS, promotions, reviews, audit log.
 9. **Notifications** — all transactional emails and admin alerts.
 10. **Hardening** — CSP tuning, security tests, concurrency/edge-case test sweep against §15, k6 load tests, mobile Lighthouse (score ≥ 90 on Performance, Accessibility, Best Practices, SEO), dependency review against §16.
@@ -393,11 +397,12 @@ Work through these in order; each milestone ends with passing lint, typecheck an
 
 ## 13. Open decisions (ask the owner before implementing)
 
-- Which **bank / Open Banking payment provider** to integrate (sandbox credentials needed). Until confirmed, build against `MockBankProvider`.
+- Which **Indian payment gateway** to integrate (UPI/netbanking; sandbox credentials needed). Until confirmed, build against `MockBankProvider`.
+- The store's **GSTIN** and registered address (West Bengal) for tax invoices.
 - Transactional email provider (SMTP credentials).
 - Local disk vs S3-compatible object storage for images and backups.
 - Domain names (store name and branding are settled in §18).
-- Countries shipped to, couriers, and return window.
+- Couriers and return window (delivery is within India only).
 
 ---
 
@@ -447,14 +452,14 @@ The system must behave correctly when many requests hit it at once, when request
 
 - **Cart/checkout**: product archived, variant deleted or price changed since it was added to the cart → recompute at checkout, show a clear "prices/availability changed" notice and require confirmation; quantity above stock or above per-order max → cap with a message; empty cart checkout blocked; mixed digital + physical cart (shipping applies only to physical lines); digital-only cart (no shipping address required, billing still required).
 - **Guest cart merge**: sum quantities, cap by stock and per-order max, drop unavailable items with a notice.
-- **Money**: integer minor units only; VAT calculated per line and rounded half-up to the penny, then summed; discounts allocated proportionally across lines with the remainder applied to the largest line so totals always reconcile; never produce negative totals; 100% discount → order still created, payment step skipped.
+- **Money**: integer minor units only; GST calculated per line and rounded half-up to the paisa, then summed (CGST and SGST each computed per line, so they always add up to the line's GST); discounts allocated proportionally across lines with the remainder applied to the largest line so totals always reconcile; never produce negative totals; 100% discount → order still created, payment step skipped.
 - **Payments**: provider timeout or 5xx → treat as **unknown**, not failed; poll status before allowing a retry; customer cancels at the bank → order `CANCELLED`, reservation released; partial refunds can never exceed captured amount (DB check on sum).
 - **Digital goods**: license pool empty → block purchase of that variant (stock = available keys); low-key alert to admins.
 - **Accounts**: verification/reset link reused or expired → friendly error with a resend option; email change requires verification of the new address before it takes effect; deleted/disabled user with an active session → session revoked immediately; deleting an address used by past orders is allowed (orders hold snapshots).
 - **Catalogue/admin**: deleting a category or brand with products is blocked (reassign first); deleting a product with orders → archive instead; poster with end date in the past or invalid link is not shown; CSV import with bad rows → whole import rejected with a per-row error report (no partial commits).
-- **Input**: Unicode/emoji in names, apostrophes and hyphens (`O'Brien`, `Anne-Marie`), very long strings (enforce max lengths in Zod and DB), leading/trailing whitespace, mixed-case emails, international phone numbers, zero-width characters stripped from search queries.
+- **Input**: Unicode/emoji in names, apostrophes and hyphens (`O'Brien`, `Anne-Marie`), Indian names (single names, initials such as `K. R. Narayanan`, Devanagari and Bengali script), very long strings (enforce max lengths in Zod and DB), leading/trailing whitespace, mixed-case emails, international phone numbers, zero-width characters stripped from search queries.
 - **Listings/search**: empty results (suggest alternatives), cursor past the end, invalid filter values (ignore with 400 only on malformed input), special characters in search (`C++`, `i7-14700K`, `RTX 4070 Ti`).
-- **Time**: store all timestamps in UTC (`timestamptz`); display in Europe/London; handle BST/GMT changes for scheduled posters and promotions.
+- **Time**: store all timestamps in UTC (`timestamptz`); display in India Standard Time (`Asia/Kolkata`, UTC+5:30, no daylight saving); schedules entered by admins are IST.
 
 ### 15.4 Dependency failures
 

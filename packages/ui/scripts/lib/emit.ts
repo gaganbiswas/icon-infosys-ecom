@@ -144,7 +144,7 @@ export function toPreviewHtml(brand: Brand, source: Source, paths: PreviewPaths)
   const notes = brand.notes.map((n) => `<li>${n}</li>`).join("");
 
   return `<!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -229,8 +229,8 @@ a.link { color: var(--color-primary); }
 
   <h2>Product cards (360 px: 2 columns)</h2>
   <div class="cards">
-    <div class="card"><div class="img"><span class="badge">Sale</span>Product image</div><div class="body"><h4>Example 14" laptop</h4><div class="specs">Intel Core i7 · 16 GB · 1 TB SSD</div><div class="price">£1,249.00<span class="was">£1,399.00</span></div><div class="stock">In stock</div><button class="btn btn-primary">Add to cart</button></div></div>
-    <div class="card"><div class="img">Product image</div><div class="body"><h4>Example graphics card</h4><div class="specs">12 GB GDDR6X</div><div class="price">£549.00</div><div class="stock low">Only 2 left</div><button class="btn btn-primary">Add to cart</button></div></div>
+    <div class="card"><div class="img"><span class="badge">Sale</span>Product image</div><div class="body"><h4>Example 14" laptop</h4><div class="specs">Intel Core i7 · 16 GB · 1 TB SSD</div><div class="price">₹1,24,990.00<span class="was">₹1,39,990.00</span></div><div class="stock">In stock</div><button class="btn btn-primary">Add to cart</button></div></div>
+    <div class="card"><div class="img">Product image</div><div class="body"><h4>Example graphics card</h4><div class="specs">12 GB GDDR6X</div><div class="price">₹54,999.00</div><div class="stock low">Only 2 left</div><button class="btn btn-primary">Add to cart</button></div></div>
   </div>
 
   <h2>Messages</h2>

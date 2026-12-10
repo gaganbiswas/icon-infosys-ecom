@@ -44,16 +44,23 @@ export async function createVariant(
   return { productId: product.id, variantId: variant.id, categoryId: category.id };
 }
 
-/** A consistent £10.00 order (VAT included: £1.67), with no lines. */
+/** A consistent ₹10.00 order (GST included), with no lines. */
 export async function createOrder(db: PrismaClient): Promise<{ id: string; orderNumber: string }> {
   return db.order.create({
     data: {
       customerEmail: "customer@example.com",
       customerName: "Anne-Marie O'Brien",
       subtotalMinor: 1_000,
-      taxMinor: 167,
+      // 18 % GST within a GST-inclusive price: 1000 × 18 / 118, rounded half-up.
+      taxMinor: 153,
       totalMinor: 1_000,
-      billingAddress: { line1: "1 High Street", city: "London", postcode: "SW1A 1AA" },
+      billingAddress: {
+        line1: "12 Park Street",
+        city: "Kolkata",
+        region: "West Bengal",
+        postcode: "700016",
+        countryCode: "IN",
+      },
       idempotencyKey: randomUUID(),
       requestHash: sha256Sized(),
     },
@@ -71,8 +78,8 @@ export async function createOrderItem(db: PrismaClient, orderId: string): Promis
       productType: "DIGITAL",
       quantity: 1,
       unitPriceMinor: 1_000,
-      taxRateBasisPoints: 2000,
-      taxMinor: 167,
+      taxRateBasisPoints: 1800,
+      taxMinor: 153,
       lineTotalMinor: 1_000,
     },
   });
@@ -91,7 +98,7 @@ export async function createPayment(
       providerPaymentId: unique("pay"),
       status: options.status ?? "SUCCEEDED",
       amountMinor: options.amountMinor ?? 1_000,
-      currency: "GBP",
+      currency: "INR",
       idempotencyKey: randomUUID(),
       requestHash: sha256Sized(),
     },
@@ -109,7 +116,7 @@ export function refundData(
     paymentId,
     orderId,
     amountMinor,
-    currency: overrides.currency ?? "GBP",
+    currency: overrides.currency ?? "INR",
     status: overrides.status ?? "PENDING",
     reason: "Customer request",
     idempotencyKey: randomUUID(),

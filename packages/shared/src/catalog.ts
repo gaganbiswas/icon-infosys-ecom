@@ -2,7 +2,7 @@
  * Catalogue and search shapes (CLAUDE.md §5.3, §5.4), shared by the API (validation, OpenAPI) and
  * the storefront. Query objects are strict: unknown parameters are rejected.
  *
- * Money is always integer minor units (pence) with a currency code (§5.6); prices include VAT.
+ * Money is always integer minor units (paise) with a currency code (§5.6); prices include GST.
  */
 import { z } from "zod";
 import { codePoints, normaliseSearchText } from "./text.ts";
@@ -86,6 +86,11 @@ const listingFields = {
     .enum(["true", "false"])
     .transform((value) => value === "true")
     .optional(),
+  /** Only products with a variant reduced from its "was" price. */
+  onSale: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
   spec: oneOrMany(specFilterSchema).optional(),
   sort: z.enum(PRODUCT_SORTS).optional(),
   cursor: cursorSchema.optional(),
@@ -160,7 +165,7 @@ export const productCardSchema = z.object({
   type: z.enum(["PHYSICAL", "DIGITAL"]),
   brand: brandRefSchema.nullable(),
   image: imageSchema.nullable(),
-  /** The lowest variant price ("from £…" when hasPriceRange). */
+  /** The lowest variant price ("from ₹…" when hasPriceRange). */
   price: moneySchema,
   /** The cheapest variant's "was" price, if any. */
   compareAtPrice: moneySchema.nullable(),
@@ -340,3 +345,34 @@ export type ProductDetail = z.infer<typeof productDetailSchema>;
 export type CompareResponse = z.infer<typeof compareResponseSchema>;
 export type SpecValue = z.infer<typeof specValueSchema>;
 export type AttributeFilter = z.infer<typeof attributeFilterSchema>;
+
+// ─── Reviews ────────────────────────────────────────────────────────────────────────────────────
+
+export const REVIEW_PAGE_SIZE = 10;
+
+export const reviewListQuerySchema = z.strictObject({
+  cursor: cursorSchema.optional(),
+  limit: digits.pipe(z.number().min(1).max(50)).default(REVIEW_PAGE_SIZE),
+});
+
+export const reviewSchema = z.object({
+  id: z.uuid(),
+  rating: z.int().min(1).max(5),
+  title: z.string(),
+  body: z.string(),
+  /** First name and initial ("Anne-Marie O."), or "A customer" for deleted accounts. */
+  author: z.string(),
+  verifiedPurchase: z.boolean(),
+  createdAt: z.iso.datetime(),
+});
+
+export const reviewPageSchema = z.object({
+  /** Approved reviews only. distribution[0] counts 1-star reviews, distribution[4] 5-star. */
+  summary: ratingSchema.extend({ distribution: z.array(z.int()).length(5) }),
+  items: z.array(reviewSchema),
+  nextCursor: z.string().nullable(),
+});
+
+export type ReviewListQuery = z.infer<typeof reviewListQuerySchema>;
+export type Review = z.infer<typeof reviewSchema>;
+export type ReviewPage = z.infer<typeof reviewPageSchema>;

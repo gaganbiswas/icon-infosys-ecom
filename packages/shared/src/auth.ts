@@ -11,8 +11,8 @@ export const NAME_MAX_LENGTH = 200;
 export const PASSWORD_MIN_LENGTH = 10;
 /** Bounds the Argon2 work a single request can cause. */
 export const PASSWORD_MAX_LENGTH = 256;
-/** Phone numbers without a + prefix are read as UK numbers (UK-first, §5.2). */
-export const DEFAULT_PHONE_COUNTRY = "GB";
+/** Phone numbers without a + prefix are read as Indian numbers (the store sells in India, §1). */
+export const DEFAULT_PHONE_COUNTRY = "IN";
 
 /** Trimmed and lower-cased, as stored in the database. */
 export function normaliseEmail(value: string): string {
@@ -41,7 +41,7 @@ export const fullNameSchema = z
       }),
   );
 
-/** Accepts national (UK) or international input; outputs E.164, e.g. +447700900123. */
+/** Accepts national (Indian) or international input; outputs E.164, e.g. +919876543210. */
 export const phoneSchema = z
   .string()
   .max(32, { error: "Enter a valid phone number" })

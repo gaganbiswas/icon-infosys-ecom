@@ -156,6 +156,17 @@ export function createCatalogRepo(db: Database) {
       });
     },
 
+    async visibleProductId(
+      slug: string,
+      visibleCategoryIds: readonly string[],
+    ): Promise<string | null> {
+      const row = await db.product.findFirst({
+        where: { slug, ...visibleProduct(visibleCategoryIds) },
+        select: { id: true },
+      });
+      return row?.id ?? null;
+    },
+
     detailBySlug(slug: string, visibleCategoryIds: readonly string[]): Promise<DetailRow | null> {
       return db.product.findFirst({
         where: { slug, ...visibleProduct(visibleCategoryIds) },

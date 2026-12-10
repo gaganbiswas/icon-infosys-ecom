@@ -27,7 +27,19 @@ export interface CatalogFixture {
     | "unsellable",
     { id: string; slug: string }
   >;
-  variants: Record<"swift16" | "swift32" | "blade" | "rugged", string>;
+  variants: Record<
+    | "swift16"
+    | "swift32"
+    | "blade"
+    | "rugged"
+    | "mouse"
+    | "course"
+    | "draft"
+    | "hidden"
+    | "unsellable",
+    string
+  >;
+  taxClassId: string;
 }
 
 export async function createCatalogFixture(db: PrismaClient): Promise<CatalogFixture> {
@@ -307,6 +319,12 @@ export async function createCatalogFixture(db: PrismaClient): Promise<CatalogFix
       swift32: swift.variantIds[1] ?? "",
       blade: blade.variantIds[0] ?? "",
       rugged: rugged.variantIds[0] ?? "",
+      mouse: mouse.variantIds[0] ?? "",
+      course: course.variantIds[0] ?? "",
+      draft: draft.variantIds[0] ?? "",
+      hidden: hidden.variantIds[0] ?? "",
+      unsellable: unsellable.variantIds[0] ?? "",
     },
+    taxClassId: tax.id,
   };
 }

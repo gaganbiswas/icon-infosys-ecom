@@ -49,7 +49,7 @@ describe("log redaction", () => {
       {
         email: "jane@example.com",
         user: { phone: "+447700900123", password: "hunter2", fullName: "Jane O'Brien" },
-        body: { address: { postcode: "SW1A 1AA" } },
+        body: { address: { postcode: "700016" } },
         token: "tok_live_123",
       },
       "signup",
@@ -60,7 +60,7 @@ describe("log redaction", () => {
       "+447700900123",
       "hunter2",
       "Jane O'Brien",
-      "SW1A 1AA",
+      "700016",
       "tok_live_123",
     ]) {
       expect(line).not.toContain(secret);

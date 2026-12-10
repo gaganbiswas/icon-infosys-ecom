@@ -12,7 +12,7 @@ import {
 const valid = {
   fullName: "Anne-Marie O'Brien",
   email: "anne@example.com",
-  phone: "07911 123456",
+  phone: "98765 43210",
   password: "correct horse battery",
 };
 
@@ -42,8 +42,11 @@ describe("fullNameSchema", () => {
 });
 
 describe("phoneSchema", () => {
-  it("stores UK national and international numbers in E.164", () => {
-    expect(phoneSchema.parse("07911 123456")).toBe("+447911123456");
+  it("stores Indian national and international numbers in E.164", () => {
+    expect(phoneSchema.parse("98765 43210")).toBe("+919876543210");
+    expect(phoneSchema.parse("098765 43210")).toBe("+919876543210");
+    expect(phoneSchema.parse("+91 98765 43210")).toBe("+919876543210");
+    expect(phoneSchema.parse("033 2229 1234")).toBe("+913322291234");
     expect(phoneSchema.parse("+44 20 7946 0958")).toBe("+442079460958");
     expect(phoneSchema.parse("+1 650-253-0000")).toBe("+16502530000");
     expect(phoneSchema.parse("+33 1 42 68 53 00")).toBe("+33142685300");
@@ -52,6 +55,7 @@ describe("phoneSchema", () => {
   it("rejects numbers that are not valid", () => {
     expect(phoneSchema.safeParse("12345").success).toBe(false);
     expect(phoneSchema.safeParse("+44 7911 12345").success).toBe(false);
+    expect(phoneSchema.safeParse("98765 4321").success).toBe(false);
     expect(phoneSchema.safeParse("").success).toBe(false);
     expect(phoneSchema.safeParse("0".repeat(40)).success).toBe(false);
   });
@@ -77,7 +81,7 @@ describe("request objects", () => {
     expect(registerRequestSchema.parse({ ...valid, email: " Anne@Example.com " })).toEqual({
       ...valid,
       email: "anne@example.com",
-      phone: "+447911123456",
+      phone: "+919876543210",
     });
   });
 

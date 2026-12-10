@@ -29,6 +29,7 @@ import {
 } from "./seed-data.ts";
 import type { SeedCategory } from "./seed-data.ts";
 import { seedImages } from "./seed-images.ts";
+import { seedPosters, seedReviews } from "./seed-showcase.ts";
 
 export interface SeedOptions {
   adminEmail: string;
@@ -299,7 +300,10 @@ async function main(): Promise<void> {
     });
     // Images and the cache need the full API configuration (storage driver, Redis).
     const config = loadConfig();
-    await seedImages(db, { storage: createStorage(config.storage), log });
+    const storage = createStorage(config.storage);
+    await seedImages(db, { storage, log });
+    await seedPosters(db, storage, log);
+    await seedReviews(db, log);
     await clearCatalogCache(config.redisUrl, log);
     log("Seed complete.");
   } finally {

@@ -51,7 +51,7 @@ function layout(paragraphs: string[], action?: { label: string; href: string }):
   const button = action
     ? `<p><a href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p>`
     : "";
-  return `<!doctype html><html lang="en-GB"><body>${body}${button}<p>${escapeHtml(BRAND.name)}</p></body></html>`;
+  return `<!doctype html><html lang="en-IN"><body>${body}${button}<p>${escapeHtml(BRAND.name)}</p></body></html>`;
 }
 
 export function renderEmail(job: EmailJob): RenderedEmail {
