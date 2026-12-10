@@ -33,3 +33,6 @@ Thumbs.db
 # logs
 *.log
 npm-debug.log*
+
+# Local media written by the API and seed (STORAGE_DRIVER=local)
+apps/api/var/

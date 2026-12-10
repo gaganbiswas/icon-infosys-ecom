@@ -8,6 +8,7 @@ import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import type { Config } from "./config.ts";
 import { hibpChecker, noBreachCheck } from "./lib/breached-passwords.ts";
+import { createStorage } from "./lib/storage.ts";
 import { loggerOptions } from "./logger.ts";
 import { bullEmailQueue } from "./modules/notifications/queue.ts";
 import { createCache, createDatabase } from "./plugins/clients.ts";
@@ -40,6 +41,7 @@ const app = await buildApp({
   logger,
   emails: bullEmailQueue(config.redisUrl),
   breachChecker: config.passwordBreachCheck === "hibp" ? hibpChecker({ logger }) : noBreachCheck,
+  storage: createStorage(config.storage),
 });
 
 closeWithGrace({ delay: SHUTDOWN_DELAY_MS }, async ({ signal, err }) => {

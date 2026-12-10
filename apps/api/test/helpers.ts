@@ -5,6 +5,7 @@ import { buildApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
 import type { Config } from "../src/config.ts";
 import { noBreachCheck } from "../src/lib/breached-passwords.ts";
+import { createStorage } from "../src/lib/storage.ts";
 import { loggerOptions } from "../src/logger.ts";
 import type { EmailJob } from "../src/modules/notifications/emails.ts";
 import type { EmailQueue } from "../src/modules/notifications/queue.ts";
@@ -118,6 +119,7 @@ export async function testApp(
     logger,
     emails: recordingEmails(),
     breachChecker: noBreachCheck,
+    storage: createStorage(config.storage),
   });
   return { app, config, clients };
 }

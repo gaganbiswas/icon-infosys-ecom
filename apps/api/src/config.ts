@@ -80,10 +80,17 @@ const schema = z
     PAYMENT_WEBHOOK_SECRET: optionalNonEmpty,
 
     STORAGE_DRIVER: z.enum(["local", "s3"]),
-    S3_ENDPOINT: optionalNonEmpty,
+    /** local driver: directory for media files (public/ is served, private/ never is). */
+    MEDIA_DIR: z.string().trim().min(1).default("var/media"),
+    /** Public URL that public media keys are appended to. Defaults to API_URL + /media (local). */
+    MEDIA_BASE_URL: optionalNonEmpty.pipe(url(["http:", "https:"]).optional()),
+    S3_ENDPOINT: optionalNonEmpty.pipe(url(["http:", "https:"]).optional()),
+    S3_REGION: z.string().trim().min(1).default("us-east-1"),
     S3_BUCKET: optionalNonEmpty,
     S3_ACCESS_KEY: optionalNonEmpty,
     S3_SECRET_KEY: optionalNonEmpty,
+    /** Path-style URLs (endpoint/bucket/key), needed by most S3-compatible services. */
+    S3_FORCE_PATH_STYLE: z.enum(["true", "false"]).default("false"),
 
     DEFAULT_CURRENCY: z
       .string()
@@ -120,7 +127,7 @@ const schema = z
     }
     if (env.STORAGE_DRIVER === "s3") {
       requireKeys(
-        ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY", "S3_SECRET_KEY"],
+        ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY", "S3_SECRET_KEY", "MEDIA_BASE_URL"],
         "when STORAGE_DRIVER is s3",
       );
     }
@@ -136,6 +143,11 @@ const schema = z
     // Production hardening (§7): HTTPS everywhere, no dev placeholders, no mock payments.
     for (const key of ["STOREFRONT_URL", "ADMIN_URL", "API_URL"] as const) {
       if (!env[key].startsWith("https://"))
+        ctx.addIssue({ code: "custom", path: [key], message: "must use https in production" });
+    }
+    for (const key of ["MEDIA_BASE_URL", "S3_ENDPOINT"] as const) {
+      const value = env[key];
+      if (value !== undefined && !value.startsWith("https://"))
         ctx.addIssue({ code: "custom", path: [key], message: "must use https in production" });
     }
     if (env.CORS_ORIGINS.some((o) => !o.startsWith("https://"))) {
@@ -188,6 +200,49 @@ export interface Config {
   passwordBreachCheck: Env["PASSWORD_BREACH_CHECK"];
   /** OpenAPI document at /v1/docs/openapi.json; never served in production (§8). */
   docsEnabled: boolean;
+  storage: StorageConfig;
+  /** ISO 4217, e.g. GBP (§5.6). */
+  defaultCurrency: string;
+}
+
+export type StorageConfig =
+  | { driver: "local"; dir: string; publicBaseUrl: string }
+  | {
+      driver: "s3";
+      endpoint: string;
+      region: string;
+      bucket: string;
+      accessKeyId: string;
+      secretAccessKey: string;
+      forcePathStyle: boolean;
+      publicBaseUrl: string;
+    };
+
+function storageConfig(env: Env): StorageConfig {
+  const trim = (value: string) => value.replace(/\/+$/, "");
+  if (env.STORAGE_DRIVER === "local") {
+    return {
+      driver: "local",
+      dir: env.MEDIA_DIR,
+      publicBaseUrl: trim(env.MEDIA_BASE_URL ?? `${env.API_URL}/media`),
+    };
+  }
+  // superRefine has already required these when the driver is s3.
+  const required = (value: string | undefined, key: string): string => {
+    if (value === undefined)
+      throw new ConfigError([`${key} is required when STORAGE_DRIVER is s3`]);
+    return value;
+  };
+  return {
+    driver: "s3",
+    endpoint: required(env.S3_ENDPOINT, "S3_ENDPOINT"),
+    region: env.S3_REGION,
+    bucket: required(env.S3_BUCKET, "S3_BUCKET"),
+    accessKeyId: required(env.S3_ACCESS_KEY, "S3_ACCESS_KEY"),
+    secretAccessKey: required(env.S3_SECRET_KEY, "S3_SECRET_KEY"),
+    forcePathStyle: env.S3_FORCE_PATH_STYLE === "true",
+    publicBaseUrl: trim(required(env.MEDIA_BASE_URL, "MEDIA_BASE_URL")),
+  };
 }
 
 export class ConfigError extends Error {
@@ -239,5 +294,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     },
     passwordBreachCheck: env.PASSWORD_BREACH_CHECK,
     docsEnabled: env.NODE_ENV !== "production",
+    storage: storageConfig(env),
+    defaultCurrency: env.DEFAULT_CURRENCY,
   };
 }

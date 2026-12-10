@@ -364,28 +364,31 @@ model TaxClass {
 
 /// Products are archived, never deleted, once they have orders (Restrict from order_items).
 model Product {
-  id               String        @id @default(uuid(7)) @db.Uuid
-  categoryId       String        @map("category_id") @db.Uuid
-  brandId          String?       @map("brand_id") @db.Uuid
-  taxClassId       String        @map("tax_class_id") @db.Uuid
+  id               String                  @id @default(uuid(7)) @db.Uuid
+  categoryId       String                  @map("category_id") @db.Uuid
+  brandId          String?                 @map("brand_id") @db.Uuid
+  taxClassId       String                  @map("tax_class_id") @db.Uuid
   type             ProductType
-  status           ProductStatus @default(DRAFT)
-  name             String        @db.VarChar(200)
-  slug             String        @unique @db.VarChar(220)
-  shortDescription String?       @map("short_description") @db.VarChar(500)
-  description      String        @default("") @db.VarChar(20000)
+  status           ProductStatus           @default(DRAFT)
+  name             String                  @db.VarChar(200)
+  slug             String                  @unique @db.VarChar(220)
+  shortDescription String?                 @map("short_description") @db.VarChar(500)
+  description      String                  @default("") @db.VarChar(20000)
   /// Spec values keyed by attribute_definitions.key, e.g. {"ram_gb": 16, "cpu_model": "Core i7"}.
-  specs            Json          @default("{}")
-  metaTitle        String?       @map("meta_title") @db.VarChar(70)
-  metaDescription  String?       @map("meta_description") @db.VarChar(170)
+  specs            Json                    @default("{}")
+  metaTitle        String?                 @map("meta_title") @db.VarChar(70)
+  metaDescription  String?                 @map("meta_description") @db.VarChar(170)
   /// Denormalised from approved reviews, for sorting by rating.
-  ratingCount      Int           @default(0) @map("rating_count")
-  ratingTotal      Int           @default(0) @map("rating_total")
-  publishedAt      DateTime?     @map("published_at") @db.Timestamptz(3)
-  deletedAt        DateTime?     @map("deleted_at") @db.Timestamptz(3)
-  version          Int           @default(1)
-  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ratingCount      Int                     @default(0) @map("rating_count")
+  ratingTotal      Int                     @default(0) @map("rating_total")
+  /// Weighted full-text document (§5.4): name and SKUs > brand > specs > description. Maintained
+  /// by database triggers on products, product_variants and brands; never written by the app.
+  searchVector     Unsupported("tsvector") @default(dbgenerated("''::tsvector")) @map("search_vector")
+  publishedAt      DateTime?               @map("published_at") @db.Timestamptz(3)
+  deletedAt        DateTime?               @map("deleted_at") @db.Timestamptz(3)
+  version          Int                     @default(1)
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   category     Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   brand        Brand?           @relation(fields: [brandId], references: [id], onDelete: Restrict)
@@ -401,6 +404,9 @@ model Product {
   @@index([taxClassId])
   @@index([status, publishedAt])
   @@index([specs(ops: JsonbPathOps)], type: Gin)
+  @@index([searchVector], type: Gin, map: "products_search_vector_idx")
+  /// Typo-tolerant matching and autocomplete on names (pg_trgm).
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_name_trgm_idx")
   @@map("products")
 }
 
@@ -440,6 +446,7 @@ model ProductVariant {
   orderItems         OrderItem[]
 
   @@index([productId, position])
+  @@index([sku(ops: raw("gin_trgm_ops"))], type: Gin, map: "product_variants_sku_trgm_idx")
   @@map("product_variants")
 }
 

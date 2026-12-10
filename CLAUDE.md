@@ -363,7 +363,9 @@ SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM
 PAYMENT_PROVIDER               # e.g. mock | <bank provider>
 PAYMENT_API_BASE_URL, PAYMENT_CLIENT_ID, PAYMENT_CLIENT_SECRET, PAYMENT_WEBHOOK_SECRET
 STORAGE_DRIVER                 # local | s3
-S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY
+MEDIA_DIR                      # local driver: media directory (public/ served, private/ never)
+MEDIA_BASE_URL                 # public URL of media; defaults to API_URL/media for local, required for s3
+S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY, S3_FORCE_PATH_STYLE
 DEFAULT_CURRENCY=GBP
 SENTRY_DSN                     # optional
 PASSWORD_BREACH_CHECK          # hibp (default) | off (never in production)

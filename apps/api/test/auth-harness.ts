@@ -9,6 +9,7 @@ import { buildApp } from "../src/app.ts";
 import type { AppDependencies } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
 import type { BreachedPasswordChecker } from "../src/lib/breached-passwords.ts";
+import { createStorage } from "../src/lib/storage.ts";
 import { SESSION_POLICY, SessionStore } from "../src/modules/auth/sessions.ts";
 import type { SessionPolicy } from "../src/modules/auth/sessions.ts";
 import { LOGIN_POLICY, LoginThrottle } from "../src/modules/auth/throttle.ts";
@@ -70,10 +71,16 @@ export async function startAuthApp(
     loginPolicy?: LoginPolicy;
     emails?: EmailQueue;
     waitForRedis?: boolean;
+    /** Extra environment, e.g. MEDIA_DIR. */
+    env?: Record<string, string>;
   } = {},
 ): Promise<AuthHarness> {
   const config = loadConfig(
-    validEnv({ DATABASE_URL: env.databaseUrl, REDIS_URL: options.redisUrl ?? env.redisUrl }),
+    validEnv({
+      DATABASE_URL: env.databaseUrl,
+      REDIS_URL: options.redisUrl ?? env.redisUrl,
+      ...options.env,
+    }),
   );
   const cache = createCache(config, () => undefined);
   if (options.waitForRedis ?? true) await connected(cache);
@@ -88,6 +95,7 @@ export async function startAuthApp(
     logger: pino({ level: "silent" }),
     emails: options.emails ?? emails,
     breachChecker: fakeBreachChecker,
+    storage: createStorage(config.storage),
     authOverrides: {
       now: clock.now,
       sleep: (ms) => {

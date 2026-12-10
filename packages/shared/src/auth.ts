@@ -4,6 +4,7 @@
  */
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { z } from "zod";
+import { CONTROL_CHARACTERS, ZERO_WIDTH, codePoints } from "./text.ts";
 
 export const EMAIL_MAX_LENGTH = 254;
 export const NAME_MAX_LENGTH = 200;
@@ -13,19 +14,9 @@ export const PASSWORD_MAX_LENGTH = 256;
 /** Phone numbers without a + prefix are read as UK numbers (UK-first, §5.2). */
 export const DEFAULT_PHONE_COUNTRY = "GB";
 
-const CONTROL_CHARACTERS = /\p{Cc}/u;
-/** Invisible characters people paste by accident (zero-width space/joiners, word joiner, BOM). */
-const ZERO_WIDTH = /[\u200B-\u200D\u2060\uFEFF]/g;
-
 /** Trimmed and lower-cased, as stored in the database. */
 export function normaliseEmail(value: string): string {
   return value.trim().toLowerCase();
-}
-
-/** Length as people count it: emoji and other astral characters count once. */
-function codePoints(value: string): number {
-  // Array.from iterates code points, not UTF-16 units.
-  return Array.from(value).length;
 }
 
 export const emailSchema = z

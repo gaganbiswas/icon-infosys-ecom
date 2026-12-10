@@ -10,8 +10,12 @@ import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { Redis } from "ioredis";
+import { loadConfig } from "../src/config.ts";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
+import { redisJsonCache } from "../src/lib/cache.ts";
 import { hashPassword } from "../src/lib/password.ts";
+import { createStorage } from "../src/lib/storage.ts";
 import {
   ATTRIBUTES,
   BRANDS,
@@ -24,6 +28,7 @@ import {
   TAX_CLASSES,
 } from "./seed-data.ts";
 import type { SeedCategory } from "./seed-data.ts";
+import { seedImages } from "./seed-images.ts";
 
 export interface SeedOptions {
   adminEmail: string;
@@ -292,9 +297,30 @@ async function main(): Promise<void> {
       adminPassword: nonEmpty(SEED_ADMIN_PASSWORD),
       log,
     });
+    // Images and the cache need the full API configuration (storage driver, Redis).
+    const config = loadConfig();
+    await seedImages(db, { storage: createStorage(config.storage), log });
+    await clearCatalogCache(config.redisUrl, log);
     log("Seed complete.");
   } finally {
     await db.$disconnect();
+  }
+}
+
+/** The API caches catalogue reads; drop them so seeded changes show at once. Best effort. */
+async function clearCatalogCache(redisUrl: string, log: (message: string) => void): Promise<void> {
+  const redis = new Redis(redisUrl, {
+    lazyConnect: true,
+    maxRetriesPerRequest: 1,
+    connectTimeout: 3_000,
+  });
+  try {
+    await redis.connect();
+    await redisJsonCache(redis, "catalog", { warn: () => undefined }).invalidateAll();
+  } catch {
+    log("Could not clear the catalogue cache (is Redis running?); it expires within 5 minutes.");
+  } finally {
+    redis.disconnect();
   }
 }
 

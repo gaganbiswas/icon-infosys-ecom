@@ -1,8 +1,13 @@
 /** The development seed (prisma/seed.ts) against the test database, as the app role. */
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { seed, slugify } from "../prisma/seed.ts";
 import type { SeedOptions } from "../prisma/seed.ts";
 import { BRANDS, CMS_PAGES, PRODUCTS, SHIPPING_METHODS } from "../prisma/seed-data.ts";
+import { seedImages } from "../prisma/seed-images.ts";
+import { localStorage } from "../src/lib/storage.ts";
 import { verifyPassword } from "../src/lib/password.ts";
 import { connectTestDatabases, resetDatabase } from "./db.ts";
 import type { TestDatabases } from "./db.ts";
@@ -116,6 +121,32 @@ describe("development seed", () => {
       const ledger = variant.inventoryMovements.reduce((sum, movement) => sum + movement.delta, 0);
       expect(ledger, variant.sku).toBe(variant.stock);
       if (variant.product.type === "DIGITAL") expect(variant.stock, variant.sku).toBe(0);
+    }
+  });
+});
+
+describe("seedImages", () => {
+  it("gives every product ready, responsive images once", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "icon-seed-media-"));
+    try {
+      await seed(dbs.app, options());
+      const storage = localStorage({ dir, publicBaseUrl: "http://localhost:4000/media" });
+      const log = () => undefined;
+      const created = await seedImages(dbs.app, { storage, log, size: 320, perProduct: 2 });
+      expect(created).toBe(PRODUCTS.length * 2);
+      const images = await dbs.app.productImage.findMany();
+      expect(images.every((i) => i.status === "READY" && i.width === 320 && i.altText !== "")).toBe(
+        true,
+      );
+      const first = images[0]?.storageKey ?? "";
+      for (const format of ["avif", "webp"]) {
+        const bytes = await storage.get("public", `${first}/320.${format}`);
+        expect(bytes.length).toBeGreaterThan(0);
+      }
+      // Re-running adds nothing.
+      expect(await seedImages(dbs.app, { storage, log, size: 320 })).toBe(0);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
     }
   });
 });

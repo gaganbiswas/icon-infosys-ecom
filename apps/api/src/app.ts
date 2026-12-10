@@ -7,6 +7,8 @@ import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import type { Config } from "./config.ts";
 import type { BreachedPasswordChecker } from "./lib/breached-passwords.ts";
+import { redisJsonCache } from "./lib/cache.ts";
+import type { ObjectStorage } from "./lib/storage.ts";
 import { requestIdFrom } from "./logger.ts";
 import { createAuthRepo } from "./modules/auth/repo.ts";
 import { authRoutes } from "./modules/auth/routes.ts";
@@ -14,14 +16,21 @@ import { createAuthService } from "./modules/auth/service.ts";
 import type { AuthServiceDeps } from "./modules/auth/service.ts";
 import { SessionStore } from "./modules/auth/sessions.ts";
 import { LoginThrottle, SendLimiter } from "./modules/auth/throttle.ts";
+import { createCatalogRepo } from "./modules/catalog/repo.ts";
+import { catalogRoutes } from "./modules/catalog/routes.ts";
+import { createCatalogService } from "./modules/catalog/service.ts";
 import { healthRoutes } from "./modules/health/routes.ts";
 import type { EmailQueue } from "./modules/notifications/queue.ts";
+import { postgresSearchEngine } from "./modules/search/postgres-engine.ts";
+import { searchRoutes } from "./modules/search/routes.ts";
+import { createSearchService } from "./modules/search/service.ts";
 import { closeCache } from "./plugins/clients.ts";
 import type { Cache, Database } from "./plugins/clients.ts";
 import { registerCookies } from "./plugins/cookies.ts";
 import { registerCsrf } from "./plugins/csrf.ts";
 import { registerDocs } from "./plugins/docs.ts";
 import { registerErrorHandling } from "./plugins/error-handler.ts";
+import { registerMedia } from "./plugins/media.ts";
 import { registerRateLimit } from "./plugins/rate-limit.ts";
 import { registerSecurity } from "./plugins/security.ts";
 
@@ -33,6 +42,8 @@ export interface AppDependencies {
   logger: FastifyBaseLogger;
   emails: EmailQueue;
   breachChecker: BreachedPasswordChecker;
+  /** Media storage (local disk or S3), from createStorage(config.storage). */
+  storage: ObjectStorage;
   /** Tests only: deterministic time, no real delays, awaitable background work. */
   authOverrides?: Partial<
     Pick<AuthServiceDeps, "now" | "sleep" | "defer" | "sessions" | "throttle">
@@ -57,6 +68,7 @@ export async function buildApp({
   logger,
   emails,
   breachChecker,
+  storage,
   authOverrides = {},
 }: AppDependencies): Promise<FastifyInstance> {
   const app = Fastify({
@@ -113,6 +125,21 @@ export async function buildApp({
     ...authOverrides,
   });
   await app.register(authRoutes, { prefix: "/v1/auth", service: auth, cache });
+
+  const catalog = createCatalogService({
+    repo: createCatalogRepo(db),
+    cache: redisJsonCache(cache, "catalog", app.log),
+    media: storage,
+  });
+  const search = createSearchService({
+    engine: postgresSearchEngine(db),
+    catalog,
+    cache: redisJsonCache(cache, "catalog", app.log),
+    currency: config.defaultCurrency,
+  });
+  await app.register(catalogRoutes, { prefix: "/v1/catalog", catalog, search });
+  await app.register(searchRoutes, { prefix: "/v1/search", search });
+  if (config.storage.driver === "local") await registerMedia(app, config.storage.dir);
 
   return app;
 }

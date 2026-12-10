@@ -53,6 +53,20 @@ services:
       timeout: 5s
       retries: 20
 
+  s3:
+    # S3-compatible object storage for testing STORAGE_DRIVER=s3 (Adobe S3Mock, Apache-2.0).
+    # In-memory and throwaway: no credentials are checked and nothing survives a restart.
+    image: adobe/s3mock:5.2.3@sha256:ab01a6946750f451ca215a47e91030695b260e4003b8a5a6201d25029b8fca92
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: ${S3_BUCKET:-icon-media-dev}
+    ports:
+      - "127.0.0.1:${S3_PORT:-9090}:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
 volumes:
   postgres-data:
   redis-data:

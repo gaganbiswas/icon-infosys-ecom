@@ -20,9 +20,9 @@ E-commerce platform for a computer store: laptops, components, software and acce
 ```bash
 npm ci                 # exact versions from package-lock.json
 cp .env.example .env   # development values; read the comments in the file
-npm run infra:up       # Postgres 16 (port 5433), Redis, Mailpit; waits until healthy
+npm run infra:up       # Postgres 16 (port 5433), Redis, Mailpit, S3 mock; waits until healthy
 npm run db:deploy      # apply the migrations
-npm run db:seed        # demo catalogue + first admin (prints a generated password once)
+npm run db:seed        # demo catalogue, placeholder images, first admin (prints its password once)
 npm run dev            # all apps and the background worker
 ```
 
@@ -50,6 +50,41 @@ Emails are queued in Redis (BullMQ) and sent by the worker (`src/worker.ts`, sta
 `npm run dev`). In development they go to Mailpit: <http://127.0.0.1:8025>. New passwords are
 checked against Have I Been Pwned with k-anonymity; set `PASSWORD_BREACH_CHECK=off` to work
 offline (refused in production).
+
+## Catalogue, search and media
+
+The storefront reads the catalogue anonymously; no session or CSRF token is needed:
+
+| Endpoint                           | What it returns                                                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/catalog/categories`       | The visible category tree                                                                                            |
+| `GET /v1/catalog/categories/:slug` | One category: breadcrumbs, children, spec filters                                                                    |
+| `GET /v1/catalog/brands`           | Brands that have visible products                                                                                    |
+| `GET /v1/catalog/products`         | Listing: `category`, `brand`, `minPrice`, `maxPrice` (pence), `inStock`, `spec=key:value`, `sort`, `cursor`, `limit` |
+| `GET /v1/catalog/products/:slug`   | Product detail with live stock and related products                                                                  |
+| `GET /v1/catalog/compare?id=…`     | Up to 4 products from one category, side by side                                                                     |
+| `GET /v1/search?q=…`               | Full-text search with the same filters and facets; typo-tolerant fallback                                            |
+| `GET /v1/search/autocomplete?q=…`  | Up to 8 suggestions                                                                                                  |
+
+Brand and spec filters can be repeated, and facet counts ignore the facet's own selection.
+Filters that don't apply are ignored; malformed input returns 400. Pages use opaque cursors,
+never offsets. Responses carry `Cache-Control` and a weak `ETag`. Redis caches the catalogue for
+5 minutes and listings for 60 seconds. If Redis is down, reads fall back to Postgres.
+`npm run db:seed` clears that cache. Admin edits will clear it from Milestone 8.
+
+Search uses a `tsvector` column kept up to date by triggers on products, variants and brands
+(both the `english` and `simple` configurations, so stemmed words and exact codes like
+`i7-14700K` match), and `pg_trgm` for typos and autocomplete.
+
+Images go through `sharp`: the type is detected from magic bytes (JPEG, PNG or WebP, 5 MB max),
+auto-rotated, stripped of metadata and re-encoded to AVIF and WebP at several widths under a
+random key. `STORAGE_DRIVER` chooses where they go:
+
+- **`local`**: files go in `MEDIA_DIR`. The API serves `public/` at `/media/` (in production,
+  Nginx can serve it instead). `private/` is never served. In the Docker image `MEDIA_DIR` is the
+  `/data/media` volume.
+- **`s3`**: any S3-compatible bucket. Public files are fetched from `MEDIA_BASE_URL`. Locally,
+  `infra:up` runs an S3 mock on port 9090 that the storage tests use.
 
 ## Commands
 

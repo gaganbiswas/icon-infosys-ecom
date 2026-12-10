@@ -36,8 +36,13 @@ RUN node /tmp/prod-workspaces.mjs apps/api > /tmp/drop \
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
-    PORT=4000
+    PORT=4000 \
+    MEDIA_DIR=/data/media
 WORKDIR /app
+# The only writable path: uploaded media for STORAGE_DRIVER=local. Mount a volume here (shared
+# with Nginx read-only for public/) so images survive container replacement and are backed up.
+RUN mkdir -p /data/media && chown node:node /data/media
+VOLUME ["/data/media"]
 # Root-owned and read-only to the app user. Workspace packages the API imports at runtime are
 # copied as manifest + src (node_modules/@icon/* are symlinks to them); add new ones here.
 COPY --from=prod-deps --chown=root:root /app/node_modules ./node_modules

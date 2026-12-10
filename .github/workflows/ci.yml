@@ -32,7 +32,7 @@ jobs:
       - name: Install dependencies (lockfile only)
         run: npm ci
 
-      - name: Start Postgres, Redis and Mailpit (same stack and role setup as local dev)
+      - name: Start Postgres, Redis, Mailpit and the S3 mock (same stack and role setup as local dev)
         run: |
           cp .env.example .env
           npm run infra:up

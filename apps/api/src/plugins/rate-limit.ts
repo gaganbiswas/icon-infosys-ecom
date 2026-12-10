@@ -6,6 +6,7 @@
 import rateLimit from "@fastify/rate-limit";
 import type { FastifyInstance } from "fastify";
 import { AppError } from "../lib/errors.ts";
+import { MEDIA_PREFIX } from "./media.ts";
 import type { Cache } from "./clients.ts";
 
 export const GLOBAL_RATE_LIMIT = { max: 300, timeWindow: 60_000 } as const;
@@ -17,6 +18,9 @@ export async function registerRateLimit(app: FastifyInstance, redis: Cache): Pro
     redis,
     nameSpace: "rl:",
     skipOnError: true,
+    // Media is static and immutable, and arrives in bursts (every image on a page, often from the
+    // storefront's image optimiser on one IP). Nginx limits it in production.
+    allowList: (request) => request.url.startsWith(MEDIA_PREFIX),
     // After body parsing, before validation: malformed requests count too.
     hook: "preValidation",
     errorResponseBuilder: (_request, context) =>

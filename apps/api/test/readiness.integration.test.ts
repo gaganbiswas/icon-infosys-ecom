@@ -9,6 +9,7 @@ import { loadConfig } from "../src/config.ts";
 import { createCache, createDatabase } from "../src/plugins/clients.ts";
 import type { Cache, Database } from "../src/plugins/clients.ts";
 import { noBreachCheck } from "../src/lib/breached-passwords.ts";
+import { createStorage } from "../src/lib/storage.ts";
 import { recordingEmails, validEnv } from "./helpers.ts";
 import { integrationEnv } from "./integration-env.ts";
 
@@ -62,6 +63,7 @@ describe("readiness against real services", () => {
       logger: pino({ level: "silent" }),
       emails: recordingEmails(),
       breachChecker: noBreachCheck,
+      storage: createStorage(config.storage),
     });
     try {
       await connected(appCache);
