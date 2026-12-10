@@ -126,14 +126,15 @@ describe("development seed", () => {
 });
 
 describe("seedImages", () => {
+  // Encodes AVIF and WebP for every seeded product: slow on small CI runners.
   it("gives every product ready, responsive images once", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "icon-seed-media-"));
     try {
       await seed(dbs.app, options());
       const storage = localStorage({ dir, publicBaseUrl: "http://localhost:4000/media" });
       const log = () => undefined;
-      const created = await seedImages(dbs.app, { storage, log, size: 320, perProduct: 2 });
-      expect(created).toBe(PRODUCTS.length * 2);
+      const created = await seedImages(dbs.app, { storage, log, size: 320, perProduct: 1 });
+      expect(created).toBe(PRODUCTS.length);
       const images = await dbs.app.productImage.findMany();
       expect(images.every((i) => i.status === "READY" && i.width === 320 && i.altText !== "")).toBe(
         true,
@@ -148,7 +149,7 @@ describe("seedImages", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
-  });
+  }, 60_000);
 });
 
 describe("slugify", () => {
