@@ -24,7 +24,7 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "libphonenumber-js": "1.13.17",
+    "libphonenumber-js": "1.13.18",
     "zod": "4.6.7"
   }
 }
